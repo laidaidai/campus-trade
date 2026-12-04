@@ -1,0 +1,232 @@
+/* 管理后台三个表格页共用样式（AdminUsers / AdminProducts / AdminOrders 经 scoped src 引入） */
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-family: var(--mg-serif, var(--font-display, var(--font-sans)));
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.head-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.search-input {
+  width: 220px;
+  height: 38px;
+  padding: 0 14px;
+  background: var(--mg-glass-pane, var(--bg));
+  border: var(--mg-hair, 1px) solid var(--line);
+  border-radius: 999px;
+  corner-shape: round;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--ad-accent, var(--ink));
+}
+
+.btn-ghost {
+  height: 38px;
+  padding: 0 14px;
+  background: var(--mg-glass-pane, var(--card));
+  border: var(--mg-hair, 1px) solid var(--line-strong, var(--line));
+  border-radius: 999px;
+  corner-shape: round;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s var(--mg-ease-out, var(--fish-ease));
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--cream-2);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.table-wrap {
+  margin-top: 18px;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-family: var(--mg-mono, var(--font-mono, monospace));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  border-bottom: var(--mg-hair, 1px) solid var(--line);
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 12px;
+  border-bottom: var(--mg-hair, 1px) solid var(--line-2, var(--line));
+  vertical-align: middle;
+  color: var(--text-1, var(--ink));
+}
+
+.admin-table tr:hover td {
+  background: var(--cream-1, var(--bg));
+}
+
+.mono {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--text-3);
+}
+
+.empty {
+  text-align: center;
+  color: var(--text-3);
+  padding: 32px 0 !important;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cell-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.cell-name {
+  font-weight: 700;
+}
+
+.tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--cream-2);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.tag-admin {
+  background: var(--primary-soft);
+  color: var(--primary-strong, var(--primary));
+}
+
+.tag-ok {
+  background: color-mix(in srgb, var(--ad-ok) 12%, transparent);
+  color: var(--ad-ok);
+}
+
+.tag-danger {
+  background: color-mix(in srgb, var(--ad-danger) 10%, transparent);
+  color: var(--ad-danger);
+}
+
+.op-cell {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.op-btn {
+  height: 28px;
+  padding: 0 11px;
+  background: var(--card);
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s var(--fish-ease), border-color 0.18s var(--fish-ease);
+}
+
+.op-btn:hover {
+  background: var(--cream-2);
+}
+
+.op-btn.danger {
+  color: var(--ad-danger);
+  border-color: color-mix(in srgb, var(--ad-danger) 40%, transparent);
+}
+
+.op-btn.danger:hover {
+  background: color-mix(in srgb, var(--ad-danger) 6%, transparent);
+}
+
+.op-btn.ok {
+  color: var(--ad-ok);
+  border-color: color-mix(in srgb, var(--ad-ok) 40%, transparent);
+}
+
+.table-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--cream-2);
+  flex: none;
+}
+
+.prod-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 280px;
+}
+
+.prod-title {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

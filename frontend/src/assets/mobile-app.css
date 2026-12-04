@@ -1,0 +1,176 @@
+/* ============================================================
+   移动端 App 化样式（Airbnb 语言）
+   仅在 ≤767px 生效；集中覆盖各页 scoped 样式以提高权重。
+   视觉语言：纯白画布 / 近黑文字 / Rausch Red 强调 / 大圆角 + 柔阴影。
+   ============================================================ */
+@media (max-width: 767px) {
+  /* ---------- 顶栏：App 标题栏 ---------- */
+  body .site-header .header-inner {
+    height: 56px;
+    padding: 0 16px;
+    gap: 10px;
+  }
+  body .site-header .brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  body .site-header .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+    border-radius: 10px;
+    background: var(--primary-2);
+    color: var(--on-primary);
+  }
+  body .site-header .header-nav,
+  body .site-header .round-btn,
+  body .site-header .publish-cta {
+    display: none !important;
+  }
+  body .site-header .header-search {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-full);
+    background: var(--cream-1);
+    box-shadow: none;
+  }
+  body .site-header .header-search span {
+    font-size: 13px;
+    color: var(--text-4);
+  }
+  body .site-header .user-chip {
+    width: 32px;
+    height: 32px;
+  }
+  body .site-header .login-link {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+  }
+
+  /* ---------- 首页 Hero：移动端只留一句话 + 搜索（拼贴隐藏） ---------- */
+  body .home-page .home-hero {
+    padding: 14px 0 6px;
+  }
+  body .home-page .hero-eyebrow {
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+  body .home-page .hero-title {
+    font-size: 26px;
+    margin-bottom: 6px;
+  }
+  body .home-page .hero-desc {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  body .home-page .hero-search {
+    min-height: 48px;
+    padding: 4px 4px 4px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-soft);
+  }
+  body .home-page .hero-search-text {
+    font-size: 13px;
+  }
+  body .home-page .hero-search-btn {
+    min-height: 38px;
+    min-width: 68px;
+    border-radius: var(--radius-full);
+    box-shadow: none;
+    font-size: 13px;
+  }
+  body .home-page .hero-facts {
+    margin-top: 10px;
+    gap: 8px;
+    font-size: 11px;
+  }
+  body .home-page .hero-showcase {
+    display: none;
+  }
+
+  /* ---------- 分类栏：紧凑芯片横滑 ---------- */
+  body .category-bar {
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    gap: 6px;
+    padding: 8px 0;
+    margin-bottom: 2px;
+  }
+  body .category-bar .category-pill {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  body .category-bar .category-pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--card);
+  }
+
+  /* ---------- 在售标题 ---------- */
+  body .feed-head {
+    margin-bottom: 10px;
+  }
+  body .feed-heading h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------- 商品卡：Airbnb 圆角柔影 ---------- */
+  body .xhs-card {
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    border: 0;
+  }
+  body .xhs-card .card-image {
+    border-radius: var(--radius-lg);
+    aspect-ratio: 1 / 1;
+  }
+  body .xhs-card .card-image img,
+  body .xhs-card .card-image .optimized-image,
+  body .xhs-card .card-image > div:first-child {
+    border-radius: var(--radius-lg);
+  }
+  body .xhs-card .price-now {
+    color: var(--primary-2);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  body .xhs-card .fresh-badge {
+    left: 10px;
+    bottom: 10px;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  /* ---------- 商品网格：两列紧凑 ---------- */
+  body .products-grid,
+  body .favorites-grid,
+  body .user-homepage .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px 10px !important;
+  }
+
+  /* ---------- 底部 Dock：悬浮胶囊 ---------- */
+  body .sidebar.mobile {
+    padding-bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  /* ---------- 详情页：沉浸式图册 + 固定购买栏 ---------- */
+  body .product-detail-page .back-btn,
+  body .detail-page .back-btn {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+  }
+  body .product-detail-page .gallery-main,
+  body .detail-page .gallery-main,
+  body .product-detail-page .main-image,
+  body .detail-page .main-image {
+    border-radius: var(--radius-lg);
+  }
+}

@@ -1,0 +1,522 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ============================================================
+   Campus Trade × Airbnb Design System
+   来源：awesome-design-md / references/airbnb.md
+   纯白画布 / 近黑文字 / Rausch Red 单一强调 / 三层柔和阴影
+   摄影驱动的市场界面：图片优先、大圆角、温暖克制
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* 画布与表面 */
+  --bg: #ffffff;
+  --card: #ffffff;
+  --cream-1: #f7f7f7;
+  --cream-2: #f2f2f2;
+  --cream-3: #fff0f2;
+  --cream-4: #ebebeb;
+
+  --panel: #ffffff;
+  --butter: #ff385c;
+  --butter-soft: #fff0f2;
+  /* 深色台面：用于弹窗遮罩 / 图片预览背景，必须是中性近黑，不能是品牌红 */
+  --panel-deep: #1c1714;
+
+  --ink: #222222;
+  --edge: #ebebeb;
+  --edge-deep: #c1c1c1;
+
+  --line: #ebebeb;
+  --line-2: #f2f2f2;
+  --line-strong: #c1c1c1;
+
+  /* 品牌强调：Rausch Red */
+  --primary: #ff385c;
+  --primary-2: #e00b41;
+  --primary-3: #ffe4e9;
+  --on-primary: #ffffff;
+
+  --secondary: #f2f2f2;
+  --secondary-2: #6a6a6a;
+  --secondary-3: #f7f7f7;
+  --on-secondary: #222222;
+
+  --success: #007004;
+  --success-bg: #eaf7ea;
+  --danger: #c13515;
+  --danger-bg: #fceeea;
+  --warn-bg: #fdf6e8;
+  --warn-text: #8a5a10;
+  --rating-star: #b45309;
+
+  --text-2: #6a6a6a;
+  --text-3: #6a6a6a;
+  --text-4: #6a6a6a;
+  --text-warm: #e00b41;
+  --text-mid: #6a6a6a;
+
+  --on-panel: #222222;
+  --on-panel-warm: #e00b41;
+
+  --canvas-bg: #ffffff;
+  --canvas-card: #ffffff;
+  --canvas-panel: #f7f7f7;
+  --canvas-ink: #222222;
+  --canvas-accent: #ff385c;
+
+  /* 三层柔和阴影：细边环 + 柔光 + 主抬升 */
+  --shadow: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px, rgba(0, 0, 0, 0.10) 0 4px 8px;
+  --shadow-soft: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px;
+  --shadow-sm: rgba(0, 0, 0, 0.02) 0 0 0 1px;
+  --shadow-md: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px, rgba(0, 0, 0, 0.10) 0 4px 8px;
+  --shadow-lg: rgba(0, 0, 0, 0.08) 0 4px 12px, rgba(0, 0, 0, 0.12) 0 12px 32px;
+
+  /* 圆角：Airbnb 的慷慨圆角 */
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* 单字体家族：Cereal VF 不可用时用系统无衬线栈 */
+  --font-body: 'Circular', 'Airbnb Cereal VF', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-display: var(--font-body);
+  --font-serif: var(--font-body);
+  /* 等宽仅用于价格、编号、日期、单号等数据 */
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --transition-fast: 0.15s;
+  --transition-base: 0.2s;
+  --transition-slow: 0.32s;
+  --ease-in-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --fish-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* 动效令牌（motion-web）：时长档位 + 缓动字典 */
+  --motion-instant: 0.1s;
+  --motion-fast: 0.18s;
+  --motion-std: 0.3s;
+  --motion-medium: 0.45s;
+  --motion-slow: 0.6s;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --stagger-card: 45ms;
+
+  --shadow-primary: rgba(255, 56, 92, 0.24) 0 4px 12px;
+  --shadow-primary-hover: rgba(255, 56, 92, 0.32) 0 8px 20px;
+
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(235, 235, 235, 0.9);
+  --glass-shadow: var(--shadow-soft);
+  --blur-amount: 12px;
+  --transition-smooth: var(--fish-ease);
+  --transition-duration: 0.2s;
+
+  /* 旧变量别名 */
+  --primary-color: var(--primary);
+  --primary-light: var(--primary-2);
+  --primary-dark: var(--primary-2);
+  --primary-gradient: var(--primary);
+  --secondary-color: var(--secondary);
+  --secondary-light: var(--secondary-3);
+  --text-primary: var(--ink);
+  --text-secondary: var(--text-2);
+  --text-tertiary: var(--text-3);
+  --text-disabled: var(--text-4);
+  --bg-white: var(--card);
+  --bg-gray: var(--cream-1);
+  --bg-light: var(--bg);
+  --bg-dark: var(--cream-2);
+  --border-color: var(--line-2);
+  --border-light: var(--line);
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 40px;
+}
+/* ---------- 基础原语 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color var(--transition-fast) var(--fish-ease),
+    border-color var(--transition-fast) var(--fish-ease),
+    color var(--transition-fast) var(--fish-ease),
+    transform var(--transition-fast) var(--fish-ease);
+}
+
+.btn:hover {
+  background: var(--cream-2);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.btn-primary,
+.btn-gradient {
+  /* 色系规则：交易承诺类主操作用高对比品牌红（#e00b41 白字对比度 4.89:1） */
+  background: var(--primary-2);
+  border-color: var(--primary-2);
+  color: var(--on-primary);
+}
+
+.btn-primary:hover,
+.btn-gradient:hover {
+  background: color-mix(in srgb, var(--primary-2) 86%, black);
+  border-color: color-mix(in srgb, var(--primary-2) 86%, black);
+  color: var(--on-primary);
+}
+
+/* 工具类主操作（重试/加载更多/登录）用墨色，避免与交易动作抢语义 */
+.btn-ink {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+
+.btn-ink:hover {
+  background: color-mix(in srgb, var(--ink) 88%, white);
+  border-color: color-mix(in srgb, var(--ink) 88%, white);
+  color: var(--card);
+}
+
+.btn-secondary {
+  background: var(--secondary);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-outline:hover {
+  background: var(--cream-1);
+  border-color: var(--ink);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.btn-ghost:hover {
+  background: var(--cream-2);
+}
+
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--card);
+}
+
+.btn[disabled],
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  transition: transform var(--transition-base) var(--fish-ease),
+    box-shadow var(--transition-base) var(--fish-ease);
+}
+
+.card--raised {
+  box-shadow: var(--shadow-md);
+}
+
+.card-bordered {
+  border-color: var(--line-strong);
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: var(--font-body);
+  transition: border-color var(--transition-base) var(--fish-ease),
+    box-shadow var(--transition-base) var(--fish-ease);
+}
+
+.input::placeholder {
+  color: var(--text-4);
+}
+
+.input:hover {
+  border-color: var(--ink);
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--cream-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-primary {
+  background: var(--primary-3);
+  border-color: transparent;
+  color: var(--primary-2);
+}
+
+.badge-success {
+  background: var(--success-bg);
+  border-color: transparent;
+  color: var(--success);
+}
+
+.badge-warning {
+  background: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn-text);
+}
+
+.badge-info {
+  background: var(--secondary-3);
+  border-color: transparent;
+  color: var(--secondary-2);
+}
+
+.num,
+.price,
+.count,
+.stat-value,
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- 页面骨架 ---------- */
+
+.page-column {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 32px 80px;
+}
+
+.page-column--narrow {
+  max-width: 900px;
+}
+
+.section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 20px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  color: var(--primary-2);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  transition: background-color var(--transition-base) var(--fish-ease),
+    border-color var(--transition-base) var(--fish-ease);
+}
+
+.list-row:hover {
+  background: var(--cream-1);
+  border-color: var(--line-strong);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 240px;
+  max-height: 60vh;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--text-3);
+}
+
+/* ---------- 动效 ---------- */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.fade-in { animation: fadeIn var(--transition-base) var(--fish-ease) both; }
+.slide-up { animation: slideUp 0.34s var(--fish-ease) both; }
+.slide-down { animation: slideDown 0.34s var(--fish-ease) both; }
+.scale-in { animation: scaleIn 0.3s var(--fish-ease) both; }
+
+.transition-all { transition: all var(--transition-base) var(--fish-ease); }
+.transition-colors {
+  transition: color var(--transition-base) var(--fish-ease),
+    background-color var(--transition-base) var(--fish-ease),
+    border-color var(--transition-base) var(--fish-ease);
+}
+.transition-transform { transition: transform var(--transition-base) var(--fish-ease); }
+.transition-shadow { transition: box-shadow var(--transition-base) var(--fish-ease); }
+
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.hover-primary:hover { color: var(--primary-2); }
+.hover-bg-gray:hover { background-color: var(--cream-1); }
+
+/* ---------- 滚动入场（v-reveal 指令，见 directives/reveal.js） ----------
+ * 未入场：停在起点帧（透明 + 下移）。
+ * 入场用 animation 而不是 transition，原因有两条：
+ *   1) 动画播完不留 transform，卡片自己的 hover 位移不会被「终态 transform:none」吃掉；
+ *   2) 不修改元素的 transition 声明，不会覆盖组件内自定义的过渡时长。
+ */
+.reveal:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+/* 卡片版：比区块更明确的「上浮 + 微微放大落定」，用于列表卡片 */
+.reveal-card:not(.is-revealed) {
+  transform: translateY(30px) scale(0.975);
+}
+
+.reveal.is-revealed {
+  animation: revealIn 0.62s var(--ease-out-expo) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-card.is-revealed {
+  animation-name: revealCardIn;
+  animation-duration: 0.7s;
+}
+
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes revealCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  /* 减少动态时不做位移，直接终态（指令此时会立刻打上 is-revealed，这里兜底） */
+  .reveal,
+  .reveal:not(.is-revealed),
+  .reveal-card:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
+  }
+}

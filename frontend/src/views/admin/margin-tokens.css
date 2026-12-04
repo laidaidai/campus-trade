@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Art Design Pro · admin token layer
+   作用域严格限定在后台容器（.admin-shell / .admin-modal-root / 带 data-admin-theme 的全局弹窗），
+   零污染 C 端前台。保留 --mg-* 变量名，便于旧样式平滑迁移。
+   ========================================================================== */
+
+.admin-shell,
+.admin-modal-root,
+.bd-overlay[data-admin-theme],
+.toast-container[data-admin-theme] {
+  /* 缓动 */
+  --mg-ease-out: cubic-bezier(.22, .61, .36, 1);
+  --mg-ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --mg-ease-spring: cubic-bezier(.34, 1.4, .5, 1);
+
+  /* 排印：模板统一无衬线，数字用 tabular */
+  --mg-serif: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --mg-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --mg-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 轻边框 + 低阴影，模板的卡片语言 */
+  --mg-shadow-rgb: 0 0 0;
+  --mg-hair: 1px;
+  --mg-ring: 0 0 0 1px rgb(0 0 0 / .055);
+  --mg-sh-xs: 0 1px 2px rgb(0 0 0 / .035);
+  --mg-sh-sm: 0 2px 6px rgb(0 0 0 / .045);
+  --mg-sh-md: 0 8px 24px rgb(0 0 0 / .07);
+  --mg-sh-lg: 0 18px 48px rgb(0 0 0 / .12);
+
+  /* 画布 / 表面 */
+  --mg-canvas: #f7f8fa;
+  --mg-canvas-glow: linear-gradient(180deg, #f9fafc 0%, #f7f8fa 100%);
+  --mg-surface: #ffffff;
+  --mg-surface-soft: #f9fafb;
+  --mg-surface-2: #f2f4f7;
+  --mg-ink: #323251;
+  --mg-muted: #5f6b85;
+  --mg-faint: #7987a1;
+  --mg-line: #e6eaeb;
+  --mg-line-soft: #eef1f4;
+  --mg-line-strong: #dbdfe5;
+  --mg-chip: #f2f4f5;
+  --mg-hover: #f5f7fa;
+
+  /* 实底表面，不再使用大玻璃 */
+  --mg-glass-pane: #ffffff;
+  --mg-glass-card: #ffffff;
+  --mg-glass-edge: #ffffff;
+  --mg-glass-shadow: 0 0 0 1px rgb(0 0 0 / .055);
+  --mg-well: #f7f8fa;
+  --mg-nav-glass: #ffffff;
+  --mg-nav-ink: #323251;
+  --mg-nav-rim: #ffffff;
+
+  --mg-i-sun: #5d87ff;
+  --mg-i-cloud: #b6c0d4;
+  --mg-i-hill: #7987a1;
+  --mg-i-off: rgb(50 50 81 / .06);
+
+  /* 主色：模板 #5D87FF */
+  --mg-primary: #5d87ff;
+  --mg-primary-fg: #ffffff;
+  --mg-accent: #5d87ff;
+  --mg-accent-text: #446ff0;
+  --mg-accent-soft: #edf2ff;
+
+  /* 圆角：模板 customRadius 0.75 -> 12px 基座 */
+  --mg-rk: .75;
+
+  font-family: var(--mg-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-resolution: 2dppx) {
+  .admin-shell,
+  .admin-modal-root,
+  .bd-overlay[data-admin-theme],
+  .toast-container[data-admin-theme] {
+    --mg-hair: 1px;
+  }
+}
+
+/* 深色模式：模板 dark 主题 */
+.admin-shell[data-admin-theme="dark"],
+.admin-shell[data-mg-theme="dark"],
+.admin-modal-root[data-admin-theme="dark"],
+.admin-modal-root[data-mg-theme="dark"],
+.bd-overlay[data-admin-theme="dark"],
+.toast-container[data-admin-theme="dark"] {
+  --mg-shadow-rgb: 0 0 0;
+  --mg-ring: 0 0 0 1px rgb(255 255 255 / .08);
+  --mg-sh-xs: 0 1px 2px rgb(0 0 0 / .22);
+  --mg-sh-sm: 0 2px 8px rgb(0 0 0 / .26);
+  --mg-sh-md: 0 10px 28px rgb(0 0 0 / .34);
+  --mg-sh-lg: 0 22px 56px rgb(0 0 0 / .46);
+
+  --mg-canvas: #070707;
+  --mg-canvas-glow: linear-gradient(180deg, #0b0b0d 0%, #070707 100%);
+  --mg-surface: #161618;
+  --mg-surface-soft: #1b1b1e;
+  --mg-surface-2: #202024;
+  --mg-ink: #e3e3e8;
+  --mg-muted: #ababba;
+  --mg-faint: #8f8fa3;
+  --mg-line: #2a2a30;
+  --mg-line-soft: #232328;
+  --mg-line-strong: #393946;
+  --mg-chip: #202024;
+  --mg-hover: #1e1e23;
+
+  --mg-glass-pane: #161618;
+  --mg-glass-card: #161618;
+  --mg-glass-edge: #2a2a30;
+  --mg-glass-shadow: 0 0 0 1px rgb(255 255 255 / .08);
+  --mg-well: #111114;
+  --mg-nav-glass: #111112;
+  --mg-nav-ink: #e3e3e8;
+  --mg-nav-rim: #202024;
+
+  --mg-i-cloud: #8f8fa3;
+  --mg-i-hill: #ababba;
+  --mg-i-off: rgb(255 255 255 / .08);
+
+  --mg-primary: #5d87ff;
+  --mg-primary-fg: #ffffff;
+  --mg-accent: #5d87ff;
+  --mg-accent-text: #8aa6ff;
+  --mg-accent-soft: rgb(93 135 255 / .14);
+}
+
+/* 旧玻璃模式不再产生模糊 */
+.admin-shell,
+.admin-modal-root {
+  --ad-glass-blur: none;
+}
