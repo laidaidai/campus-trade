@@ -78,6 +78,8 @@ pm2.log
 .project
 .classpath
 .settings/
+.DS_Store
+.gitignore
 
 # ===========================================
 # 操作系统文件
@@ -173,3 +175,5 @@ backend/database/*.sql
 
 # 部署脚本运行时文件
 backend/deploy.pid
+
+
