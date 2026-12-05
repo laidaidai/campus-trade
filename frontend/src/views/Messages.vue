@@ -2346,7 +2346,7 @@ watch(currentConversation, () => {
   .messages-container.chat-open .inbox { transform: translateX(-16%); opacity: 0.3; }
 
   .chat-head { padding: 8px 10px 8px 6px; gap: 8px; }
-  .chat-head .icon-btn { width: 40px; height: 40px; }
+  .chat-head .icon-btn { width: 44px; height: 44px; }
   .chat-avatar { width: 36px; height: 36px; }
   .chat-who b { font-size: 13.5px; }
 

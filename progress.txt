@@ -1,0 +1,59 @@
+# 进度与踩坑记录（动态记录，AGENTS.md 为静态规则）
+
+## 2026-12-04 后台工作台按 chart-picker 方法重做
+
+- 进度：`frontend/src/views/admin/AdminDashboard.vue` 整页重写（删除旧仪表盘）。选型：四个总量用大数字 + 迷你走势；近 14 天成交额用折线 + 淡面积；订单状态与在售类目用横向排行条；商品四态用分段条；纠纷三阶段用节点圆点；消息/会话/评价/收藏/浏览/文件只有总量，不上图；待办清单与最近订单保留为清单和表格。统一一个主色深浅档 `--dk-1..5`（浅 `#2b4bc4→#e6edff`，深 `#8aa6ff→#232c4b`），无网格线、无图例、标题写结论。
+- 验证：`cd frontend && npm run build` 通过；CDP 截图 1440/768/390 浅色与 1440 深色无横向溢出；用 `/tmp/dash-mock.mjs` 拦截 `/api/admin/stats` 放大数值检查有数据时的形态（仅 QA，不进交付物）；`/tmp/dash-contrast.mjs` 抽查文本对比度，工作台内文本 ≥4.63:1。截图在 `.artifacts/admin-dashboard-v3/`。
+- 坑 1（Vue scoped CSS）：`:global(.admin-shell[data-admin-theme='dark']) .dash { ... }` 编译后只剩 `.admin-shell[data-admin-theme=dark]`，后代 `.dash` 被丢掉，深色令牌落在 shell 上、被 `.dash` 自己的声明盖掉 → 深色不生效。规避：整段选择器写进 `:global(.admin-shell[data-admin-theme='dark'] .dash)`。
+- 坑 2（后台令牌被覆盖）：`AdminLayout.vue` 依次引入 `admin.css` → `art-admin.css` → `glass-admin.css`，最终生效的是 glass-admin.css 的 `--ad-*`（浅 `--ad-ink-3 #9ca3af` 在白底只有 2.54:1；深色 `--ad-surface` 是渐变，不能当文字色）。规避：小字用 `--ad-ink-2`（4.77:1），浮层文字色用不透明的 `--ad-canvas`。共享的 `.page-sub`（2.43:1）、`.panel-meta`（2.54:1）仍是低对比度，跨页影响大，尚未统一改。
+- 待办：共享 `.page-sub` / `.panel-meta` 对比度；列表头像与缩略图未统一加 `loading="lazy"`。
+
+## 2026-12-04 工作台第二轮：保留一周节奏 / 跟随强调色 / 12 列对齐
+
+- 一周节奏：`dash-activity-*` 恢复格子块（标签列 84px + 7 天），三行固定顺序「订单 / 商品 / 用户」共用同一主色三档 `--dk-2/3/4`，格子强度 `8 + v/max*22`%，今天列用 `--dk-1` 加粗列头 + 1px inset accent 环；脚注去 border，改纯留白。
+- 跟随设置：不再写死蓝色。`.dash` 内用 `color-mix` 从 `--campus-accent*` 派生 `--dk-1..5 / --dk-pill / --dk-contrast`，深色整段写进 `:global(.admin-shell[data-admin-theme='dark'] .dash)` 往 `#161618` 混。设置里换 6 套预设（indigo/blue/cyan/emerald/amber/rose）即整页换色，已用 amber / rose / cyan 实拍确认。
+- 对齐：所有 `dash-row` 统一 `repeat(12, minmax(0,1fr))`，卡片 `span-4 / span-8`，边界只落在 1/3、2/3 两条竖线；`.dash-card` 改 flex column + stretch，列表/图表 `flex:1` 居中，同排等高。分段条改 `margin-top:auto` + 列表 `margin-bottom:auto`，让条与图例作为一组居中。
+- 修：`.page-sub` 在本页换成本地 `.dash-sub`（共享 `.page-sub` 白底 2.43:1 仍偏低，未动共享 CSS）；待办计数改 `--dk-contrast`（浅 `#b42d3b` 5.95:1，深 `#ff6b8a`）。
+- 坑 3（表格窄屏）：`admin.css` 在 ≤720 给 `.admin-table` 设 `min-width:860px`，「最近订单」在 390 下状态列被推到视野外。规避：本页 ≤640 隐藏卖家/金额/时间三列，并用 `.dash .dash-table-wrap .admin-table { min-width: 0 }` 放开（0,3,0 压过共享 0,2,0）。
+- 坑 4（零数据空卡）：`.dash-plot.is-empty` 把画布压到 76px，卡片被邻居撑高后剩一大片空白。改为保留同高画布 + 贴底零线 + 居中一句「每天都是 ¥0」。
+- 验证：`npm run build` 通过；`/tmp/dash-mock.mjs`（支持 `ACCENT=` 环境变量）出 1440 浅/深、768、390、amber、rose；`/tmp/dash-shot.mjs` 出真实数据 1440（全页）；`/tmp/dash-contrast.mjs`（支持 `ACCENT=`，已能解析 `color(srgb …)`）抽查 indigo/amber 浅色与 indigo 深色，最低 4.63:1。
+
+## 2026-12-04 修复：夜间模式刷新后台白闪
+
+- 现象：后台切到夜间模式后刷新 `/admin`，先闪一帧浅色页面再变深。
+- 根因：`AdminLayout.vue` 在 setup 里才写 `documentElement.dataset.adminTheme`，而 `style.css` 的 `body { background: var(--bg) }` 是浅色 `#ffffff`；在 HTML→JS 挂载这段空窗里，浏览器已经按浅色把页面画出来了。prod 还多一段路由 chunk 的等待。
+- 修法：`index.html` 的 head 里放两样东西——一小段内联 `<style>`（`html[data-admin-theme='dark']` 下 html/body 垫 `#070707`、`color-scheme: dark`）和一段同步内联脚本（在解析 HTML 时就判断「路径在 /admin + 主题 dark + 有 token」并置 dataset），首帧即深色。`src/App.vue` 加 `watch(route.path)`，离开 `/admin` 立刻删掉 dataset，登录跳转和前台不会被染黑。
+- 验证（`/tmp/flash-test.mjs`，CDP `addScriptToEvaluateOnNewDocument` 在文档创建瞬间采样 html/body 背景）：dev(5199) 与 prod preview(4173) 下，深色刷新在 `readyState=interactive` 与首个 rAF 就已经是 `rgb(7,7,7)` 且 dataset 已是 dark；浅色刷新保持白；未开后台时带 dark 设置访问首页仍是白底。`/tmp/flash-leave.mjs`：后台→「回到主站」后 dataset 被清、body 回白；未登录刷新 `/admin` 跳 `/auth` 且保持白底。
+- 坑 5（顺序）：首帧修复必须把 CSS 写进 `index.html` 的内联 style，不能指望 `style.css`（dev 由 JS 注入、prod 是 head 里的 link，两种时序都不保证早于首帧）。
+
+[2026-12-04] 手机适配（按《响应式布局.md》/mobile-fit 自查 + 修复）
+- 口径：≤767 手机、768–1023 平板、≥1024 电脑；电脑版一像素不动。检查项：横向溢出、可点 <44、字号 <12、输入 <16、截断、图片变形、底部固定栏留白。
+- 做法：新建 `frontend/src/assets/mobile-fit.css`（前台）与 `frontend/src/views/admin/admin-mobile-fit.css`（后台），全部包在 `@media (max-width:1023px)`；后台补丁必须作为 AdminLayout.vue 最后一个 `<style src>`（scoped 之后），且大部分声明要 `!important`，否则运行时后注入的组件样式会压回来。
+- 表格卡片化：`AdminLayout.vue` 的 `stampTableLabels()` 把 `thead th` 文本写进 `td.dataset.label`（用 `hasAttribute` 防重复，`MutationObserver` 兜异步渲染），CSS 用 `td::before { content: attr(data-label) }` 显示列名，不复制内容。
+- 坑 1：抽屉不是 `.sheet` 而是 `.sheet-panel`（头 + `.sheet-grid`），`.sheet-item` 固定 42 高，必须点名 `.sheet-panel .sheet-item { min-height:44px }`。
+- 坑 2：AI 助手面板、账号浮层、主题面板挂在 body 下，不在 `.main-wrapper` / `.admin-shell` 里，所有浮层规则要再写一份不带前缀的 `body :is(.ai-panel,…)` 兜底。
+- 坑 3：开关类（`.switch` 44×24、`.spring-switch` 46×26）只量盒子永远不过 44；做法是按钮本体 44×44 透明、`::before` 画 24 高轨道、knob 保留，命中区才真的够。
+- 坑 4：消息页在登录态下 `section.chat { position:absolute; inset:0 }` 会撑出 375 的横向滚动；给 `.messages-container` 加 `position:relative; overflow:hidden` 兜住，不是靠 body 级 overflow-x。
+- 工具：`/tmp/resp-check.mjs`（25 页 × 4 宽度体检，输出 `.artifacts/responsive-audit/`）、`scripts/mobile-states.mjs` + `mobile-check.json`（点开态，输出 `.artifacts/mobile-states/`）。报告见 `docs/手机适配验收报告.md`。
+- 未做：后台筛选栏的底部弹出面板、勾选后的底部批量操作栏（15 个页面模板各写各的 `form.head-tools.is-filter`，需抽公共组件）。
+
+[2026-12-04] 后台列表页页头瘦身（把标题与说明挪到顶栏）
+- 诉求：板块左上角「标题 + 一句介绍」占掉一整条，主体内容被压下去一屏。
+- 做法：电脑端（≥1024）把 `.page-head` 里的 h1 与 `.page-sub` 用 sr-only 收进 DOM（屏幕阅读器仍读得到），
+  `AdminLayout` 新增 `pageSub` ref + `syncPageSub()`（在已有的 MutationObserver 里同步当前页 `.page-sub` 文案），
+  顶栏面包屑后追加 `.crumb-sub` 显示这句说明（≥1360 才显示，`title` 带全文，max-width min(26vw,380px)）。
+  同时把筛选卡与主操作并成一行：`.page-head` 改 row + `order`，筛选卡 `flex:1 1 560px`、按钮 `order:2` 贴右下。
+  手机/平板（≤1023）不显示面包屑，页头改「标题 + 说明两行 + 主操作靠右」一行块，说明 `-webkit-line-clamp: 2`。
+- 效果（1440）：`.page-head` 高度 192→98，「用户列表」卡片从 y=364 上移到 260，一屏多出约一顿表行。
+- 坑：`art-admin.css` 里 `.admin-shell .page-head .head-tools.is-filter`（4 个类）比 `.admin-shell .page-head > form.is-filter`（3 类 + 1 元素）权重高，
+  只写后者改不动 `flex: 1 0 100%`，必须提到 `.admin-main .page-head > form.head-tools.is-filter`。
+- 坑：玻璃主题在 ≤1280 把 `.page-head` 改成 `flex-direction: column`，要覆盖得用 `.admin-shell .admin-main .page-head`（3 类）压过它。
+- 坑：面包屑 `<b>` 默认会被挤成「用户…」，要 `flex:none`；说明文字放不下会顶掉搜索框，所以窄于 1360 直接不显示。
+
+## 2026-12-05 手机端缺失功能（第三轮）
+- 现象：手机商品页没有「聊一聊」；聊天输入框 96px 高；个人中心只剩三个入口；手机上无法退出登录。
+- 触发条件：都是 ≤767 的响应式分支，电脑版无感。
+- 根因：ProductDetail 用 `.action-row{display:none}` 整排隐藏 CTA，`.buybar` 未补聊一聊；mobile-fit.css 的 `.main-wrapper textarea{min-height:96px!important}` 把自增高聊天框顶死；Profile 的 `.rail-nav` 在手机是隐藏滚动条的单行横滑；`.rail-logout` 直接 display:none。
+- 规避：手机上「藏掉一条操作」必须先在另一处补回同一入口（buybar 加 `.buybar-chat`）；给 textarea 统一加高时排除 `.composer-box textarea`；横滑导航一律改多行网格，滚动条隐藏等于让人以为没有。
+- 另修：NoteWall（地址/评价墙）在手机上绝对定位+旋转会裁边且 `touch-action:none` 吃掉滚动，≤767 改单列静态卡片并关闭拖拽；768–1080 详情页三个 CTA 挤一行会把「立即购买」压成竖排，改为主操作独占一行。
+- 注意：`.messages-container` 的高度覆盖必须只写在 ≤767，写进 ≤1023 会破坏平板左右分栏；登录接口有 15 分钟频率限制，连续脚本登录会被锁（复用 `/tmp/edge-diag4` 的持久化登录态）。

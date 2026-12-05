@@ -462,12 +462,15 @@ const userAvatar = computed(() => {
     position: static;
     height: auto;
     overflow: visible;
-    padding: 16px 14px 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 16px 14px 14px;
     border-radius: var(--radius-lg);
-    gap: 10px;
   }
 
   .identity-card {
+    grid-column: 1 / -1;
     flex-direction: row;
     align-items: center;
     gap: 14px;
@@ -481,33 +484,63 @@ const userAvatar = computed(() => {
   .username { font-size: 18px; }
   .user-email { font-size: 11.5px; }
 
+  /* 8 个入口全部铺开：横向滑动的单行会让人以为后面没有功能 */
   .rail-nav {
+    grid-column: 1 / -1;
     flex: none;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
-    overflow-x: auto;
-    overflow-y: visible;
-    padding-bottom: 6px;
-    scrollbar-width: none;
+    overflow: visible;
+    padding-bottom: 0;
   }
 
-  .rail-nav::-webkit-scrollbar { display: none; }
-
   .rail-item {
-    flex: 0 0 auto;
-    width: auto;
-    min-height: 36px;
-    padding: 0 13px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
     background: var(--cream-1);
-    font-size: 12.5px;
+    font-size: 12px;
     gap: 6px;
+  }
+
+  .rail-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .rail-item.active { background: var(--ink); color: var(--card); }
 
-  .rail-logout { display: none; }
-  .content-head { display: none; }
   .rail-icon { width: 15px; height: 15px; }
+
+  /* 8 项按 3 列排会剩一行两个，倒数第二项占两格把空位补平 */
+  .rail-item:nth-last-child(2) { grid-column: span 2; }
+
+  /* 意见反馈与退出登录同处一行，退出登录在手机上不再消失 */
+  .rail-feedback,
+  .rail-logout {
+    display: flex;
+    min-height: 44px;
+    margin-top: 0;
+    padding: 0 12px;
+    background: var(--cream-1);
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .rail-feedback { grid-column: 1 / 3; }
+  .rail-logout { grid-column: 3 / 4; }
+
+  .rail-feedback .rail-icon,
+  .rail-logout .rail-icon { width: 15px; height: 15px; }
+
+  .content-head {
+    display: block;
+    padding: 0 0 10px;
+  }
+
+  .content-title { font-size: 17px; }
 
   .profile-content {
     height: auto;
@@ -521,6 +554,15 @@ const userAvatar = computed(() => {
     overflow: visible;
     padding: 0;
   }
+}
+
+/* 320px 级别的窄屏：3 列会把「收到的评价」压成省略号 */
+@media (max-width: 349px) {
+  .identity-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rail-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rail-item:nth-last-child(2) { grid-column: auto; }
+  .rail-feedback { grid-column: 1 / -1; }
+  .rail-logout { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

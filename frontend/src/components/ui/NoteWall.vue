@@ -50,8 +50,15 @@ let dealTimer = 0
 let zTop = 100
 let abortDeal = false
 
+// 手机上是单列静态列表（见文末样式）：不旋转、不拖动、不裁行
+const isPhone = ref(typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches)
+const phoneQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)') : null
+const syncPhone = (e) => { isPhone.value = e.matches }
+if (phoneQuery) phoneQuery.addEventListener('change', syncPhone)
+
 const visibleItems = computed(() => {
-  if (!props.fullRowsOnly) return props.items
+  // 手机单列铺开，末行不整的情况也要全展示，否则最后几条评价会被"只铺满整行"裁掉
+  if (!props.fullRowsOnly || isPhone.value) return props.items
   const cols = colCount.value || 1
   const total = props.items.length
   // 不足一行时仍然展示第一行，避免评价少时整段空白
@@ -167,7 +174,7 @@ const relayout = () => {
 }
 
 const startDrag = (event, item, index) => {
-  if (!props.draggable) return
+  if (!props.draggable || isPhone.value) return
   if (event.button !== undefined && event.button !== 0) return
   const key = item[props.keyField]
   if (!positions.value[key]) return
@@ -248,6 +255,7 @@ onBeforeUnmount(() => {
   abortDeal = true
   window.clearInterval(dealTimer)
   resizeObserver?.disconnect()
+  phoneQuery?.removeEventListener('change', syncPhone)
 })
 
 defineExpose({ relayout })
@@ -322,5 +330,33 @@ defineExpose({ relayout })
 
 @media (hover: none) {
   .nw-note.dealt:hover { scale: 1; }
+}
+
+/* 手机：纸条摊平成单列卡片。旋转与拖拽在窄屏上既裁边又吃掉页面滚动 */
+@media (max-width: 767px) {
+  .nw-wall {
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .nw-note {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    transform: none !important;
+    opacity: 1 !important;
+    z-index: auto !important;
+    touch-action: auto;
+    cursor: default;
+    box-shadow: var(--shadow);
+  }
+
+  .nw-note::before { display: none; }
 }
 </style>

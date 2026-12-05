@@ -381,6 +381,17 @@
             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
           </svg>
         </button>
+        <button
+          v-if="product.status === 'available' && chatEnabled"
+          type="button"
+          class="buybar-chat"
+          aria-label="聊一聊，联系卖家"
+          @click="contactSeller(false)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8Z" />
+          </svg>
+        </button>
         <span class="buybar-price">¥{{ formatPrice(product.price) }}</span>
         <button
           class="buybar-main"
@@ -1978,6 +1989,12 @@ onMounted(() => {
   .product-title { font-size: 25px; }
   .price { font-size: 42px; }
   .cta-fav { flex-basis: 108px; }
+
+  /* 平板信息列只有 360 上下，三个按钮挤一行会把「立即购买」压成竖排：
+     主操作独占一行，聊一聊与收藏平分第二行 */
+  .action-row { flex-wrap: wrap; row-gap: 8px; }
+  .action-row .cta { flex: 1 1 100%; min-height: 50px; white-space: nowrap; }
+  .action-row :is(.cta-chat, .cta-fav) { flex: 1 1 0; min-width: 0; min-height: 46px; }
 }
 
 /* ---------- 手机 ---------- */
@@ -2074,16 +2091,35 @@ onMounted(() => {
   .buybar-fav.active { background: var(--primary-3); color: var(--primary-2); }
   .buybar-fav.pop svg { animation: favPop 0.42s var(--ease-out-back); }
 
+  /* 聊一聊在手机上原本只存在于被隐藏的 .action-row 里，这里补回买入栏 */
+  .buybar-chat {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: var(--primary-3);
+    border: 0;
+    border-radius: var(--radius-full);
+    color: var(--primary-2);
+    cursor: pointer;
+  }
+
+  .buybar-chat svg { width: 21px; height: 21px; }
+
   .buybar-price {
     flex: 1;
     min-width: 0;
     padding-left: 4px;
     color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 20px;
+    /* 多了一个聊一聊入口后价格列变窄，四位以上价格要能自己缩一点 */
+    font-size: clamp(16px, 4.8vw, 20px);
     font-weight: 600;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
   }
 
   .buybar-main {

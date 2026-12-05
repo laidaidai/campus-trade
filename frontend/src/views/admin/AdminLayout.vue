@@ -72,6 +72,7 @@
               <path d="m9 18 6-6-6-6" />
             </svg>
             <b>{{ currentNavLabel }}</b>
+            <span v-if="pageSub" class="crumb-sub" :title="pageSub">{{ pageSub }}</span>
           </nav>
         </div>
 
@@ -546,6 +547,8 @@ const navGroups = [
 const navItems = [...primaryNav, ...secondaryNav]
 const isActive = (item) => (item.exact ? route.path === item.to : route.path.startsWith(item.to))
 const currentNavLabel = computed(() => navItems.find((it) => isActive(it))?.label || '控制台')
+/* 页内的标题与说明在电脑端移到顶栏面包屑里显示，靠这个 ref 承接当前页的说明文字 */
+const pageSub = ref('')
 
 const quickLinks = [
   { label: '用户管理', to: '/admin/users', icon: primaryNav[1].icon },
@@ -642,9 +645,39 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', syncFullscreen)
   nextTick(() => ensureTab(route.path))
   delete document.documentElement.dataset.adminDensity
+
+  // 表格卡片化的列名：首屏补一次，之后跟着内容变化补（只在列表重渲染时才写）
+  nextTick(() => { stampTableLabels(); syncPageSub() })
+  labelObserver = new MutationObserver(() => { stampTableLabels(); syncPageSub() })
+  if (mainEl.value) labelObserver.observe(mainEl.value, { childList: true, subtree: true })
 })
 
+/* 手机端把宽表格变成卡片：把表头文字落到每个单元格的 data-label 上，
+   由 admin-mobile-fit.css 的 td::before 显示。内容只有一份，不复制 DOM。
+   表格是接口异步渲染的，所以除了首次，还要跟着 tbody 的变化补写。 */
+let labelObserver = null
+const syncPageSub = () => {
+  const el = (mainEl.value || document).querySelector('.page-head .page-sub')
+  pageSub.value = el ? el.textContent.trim() : ''
+}
+const stampTableLabels = () => {
+  const root = mainEl.value || document
+  root.querySelectorAll('table.admin-table').forEach((table) => {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim())
+    if (!heads.length) return
+    table.querySelectorAll('tbody tr').forEach((row) => {
+      let i = 0
+      for (const cell of row.children) {
+        if (cell.tagName !== 'TD') continue
+        if (!cell.hasAttribute('data-label')) cell.dataset.label = heads[i] || ''
+        i += 1
+      }
+    })
+  })
+}
+
 onBeforeUnmount(() => {
+  if (labelObserver) labelObserver.disconnect()
   document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('fullscreenchange', syncFullscreen)
@@ -862,6 +895,18 @@ onBeforeUnmount(() => {
 .topbar-crumb a:hover { color: var(--ad-accent, #5d87ff); }
 .topbar-crumb svg { width: 13px; height: 13px; color: #c0c6d4; }
 .topbar-crumb b { color: #323251; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.topbar-crumb b { flex: none; }
+.topbar-crumb .crumb-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(26vw, 380px);
+  font-size: 12.5px;
+  color: var(--ad-ink-3, #6b7280);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-crumb .crumb-sub::before { content: '·'; margin: 0 8px 0 2px; color: var(--ad-ink-4, #a2a9b8); }
+@media (max-width: 1359px) { .topbar-crumb .crumb-sub { display: none; } }
 
 .topbar-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 
@@ -1460,3 +1505,6 @@ onBeforeUnmount(() => {
   overscroll-behavior: contain;
 }
 </style>
+
+<!-- 手机适配补丁：写在最末，保证盖过上面 scoped 里的尺寸规则 -->
+<style src="./admin-mobile-fit.css"></style>

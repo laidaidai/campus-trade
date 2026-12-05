@@ -289,7 +289,11 @@ onMounted(async () => {
 
 @media (max-width: 767px) {
   .rv-score-num { font-size: 26px; }
-  .rv-switch { display: none; }
+  /* 留言墙/列表的切换在手机上要留着，只是收窄并补足点击高度 */
+  .rv-tools { gap: 8px; }
+  .rv-switch { flex-shrink: 0; }
+  .rv-switch-btn { min-height: 40px; padding: 0 11px; }
+  .rv-tidy { min-height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

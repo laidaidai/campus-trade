@@ -1,0 +1,96 @@
+/* 手机适配补丁（前台）：只在 ≤767 生效，电脑版一像素不动。
+   只解决三类量化问题：输入框小于 16px（iPhone 聚焦放大整页）、可点区域小于 44、
+   次要文字小于 12px。
+   这里用 !important 是有意的：页面里的尺寸写在 Vue scoped 样式里（`.rail-item[data-v-x]`），
+   单看优先级常与这里打平、而且组件样式在运行时后注入，不加重就会被盖回去。 */
+
+@media (max-width: 1023px) {
+  /* ---------- 1. 输入控件：16px 起，高度 44 ---------- */
+  .main-wrapper input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  .main-wrapper select,
+  .main-wrapper textarea,
+  .bd-overlay input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .bd-overlay select,
+  .bd-overlay textarea {
+    min-height: 44px !important;
+    font-size: 16px !important;
+  }
+
+  .main-wrapper textarea:not(.composer-box textarea),
+  .bd-overlay textarea { min-height: 96px !important; }
+
+  /* 聊天输入坞是自增高的单行框，不能被上面那条撑成 96px */
+  .main-wrapper .composer-box textarea {
+    min-height: 38px !important;
+    max-height: 120px !important;
+    padding: 9px 0 !important;
+    line-height: 1.5 !important;
+  }
+
+  /* ---------- 2. 可点区域：图标与胶囊靠内边距撑到 44，图标本身不变大 ---------- */
+  .main-wrapper :is(
+    .ai-entry, .search-submit, .back-btn, .section-link, .ai-desc-btn, .inbox-feedback,
+    .hero-ai-pill, .cat-chip, .rail-item, .rail-feedback, .btn, .btn-primary, .btn-ghost, .chip-btn,
+    .pwd-action, .text-action, .delete-icon, .menu-btn, .cat-fab, .more
+  ) {
+    min-height: 44px !important;
+  }
+
+  /* 底部标签栏与详情卖家行的说明字：组件在 .main-wrapper 之外或层级更深处，单独点名 */
+  .nav-text { font-size: 12px !important; }
+  .main-wrapper :is(
+    .seller-copy > span, .upload-text span, .ai-desc-btn span, .topline-index b, .topline-index i,
+    .film-no, .user-meta span, .seller-stats span, .thread-price, .thread-title
+  ) { font-size: 12px !important; }
+  .main-wrapper .frame-count :is(b, i, span) { font-size: 12px !important; }
+
+  /* 跳到主要内容是键盘用户的入口，聚焦时才出现 */
+  .skip-link { min-height: 44px !important; }
+
+  button.delete-icon,
+  .main-wrapper .delete-icon { min-width: 44px !important; min-height: 44px !important; }
+  .main-wrapper .thread .thread-top,
+  .main-wrapper .thread time { font-size: 12px !important; }
+
+  /* 消息页容器与输入坞的间距在文末 767 的块里单独处理（平板是左右分栏，不能用手机的高度） */
+
+  /* 发送键与交易入口：icon 尺寸之外的命中区补到 44 */
+  .main-wrapper .composer .send { min-width: 44px !important; min-height: 44px !important; }
+  .main-wrapper .composer .order-entry { min-height: 44px !important; }
+
+  /* 底部标签栏：图标不变，整格高度撑到 56 */
+  .main-wrapper .nav-item { min-height: 56px !important; }
+
+  /* ---------- 3. 最小字号 12 ---------- */
+  .main-wrapper :is(
+    .nav-text, .hero-kicker, .hang-time, .fresh-badge, .seller-name, .meta-inline, .meta-item,
+    .stat-pill, .stat-scope, .cat-index, .product-time, .views, .topline-index, .section-no,
+    .brief-count, .brief-title, .brief-nowrap, .feed-count, .title-count, .sub-tag, .upload-hint,
+    .char-count, .stage-no, .stage-meta, .field-hint, .user-email, .inbox-feedback, .stream-page,
+    .time, .party-role, .thread-top
+  ) {
+    font-size: 12px !important;
+  }
+
+  /* ---------- 4. 底部固定栏：内容不被压住（发布页自己已留 96，这里兜底） ---------- */
+  .main-wrapper .page:has(> .mobile-actions) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* 浮层（AI 助手面板等）会挂到 body 下，不在 .main-wrapper 里，单独兜一层 */
+@media (max-width: 1023px) {
+  body :is(.ai-panel, .ai-shell, .ai-sheet) .chip-arrow,
+  body .ai-panel :is(.chip i, .chip-arrow) { font-size: 12px !important; }
+  body :is(.ai-panel, .ai-shell, .ai-sheet) .icon-btn { width: 44px !important; height: 44px !important; }
+  body :is(.ai-panel, .ai-shell, .ai-sheet) :is(button, a) { min-height: 44px; }
+  body :is(.ai-panel, .ai-shell, .ai-sheet) :is(.suggestion-chip, .send-btn, .ai-send) { min-height: 44px !important; min-width: 44px !important; }
+}
+
+/* 手机专属：消息页对话是全屏推拉层，容器要自己留出底部标签栏的高度 */
+@media (max-width: 767px) {
+  .main-wrapper .messages-container {
+    position: relative !important;
+    overflow: hidden !important;
+    /* 下面还浮着 74px 的标签栏，留 10px 空隙，输入框不至于贴着它 */
+    height: calc(100dvh - 60px - var(--mobile-nav-space, 76px) - 10px) !important;
+  }
+}

@@ -77,6 +77,15 @@ const isDetailPage = computed(() => route.name === 'ProductDetail' || /^\/produc
 const isAdminPage = computed(() => route.path.startsWith('/admin'))
 const isPublishPage = computed(() => /^\/publish(\/\d+)?$/.test(route.path))
 
+// 后台深色属于 /admin 壳层（index.html 首帧已按它垫底）：一离开就摘掉，
+// 否则登录跳转或回到前台会继承那块深色底
+watch(
+  () => route.path,
+  (path) => {
+    if (!path.startsWith('/admin')) delete document.documentElement.dataset.adminTheme
+  }
+)
+
 // 嵌套布局路由（如 /admin/*）按顶层父路径复用壳层，避免切换子栏目时整页销毁重绘
 const getRootRouteKey = (r) => (r.matched.length > 1 ? r.matched[0].path : r.path)
 

@@ -1,0 +1,108 @@
+{
+  "$comment": "手机上需要点开才会出现的东西，逐个点开截图并检查。由 scripts/mobile-states.mjs 读取执行。只属于某一页的状态写 page。",
+  "states": [
+    {
+      "name": "后台导航抽屉",
+      "page": [
+        "admin",
+        "admin-products",
+        "admin-orders",
+        "admin-settings"
+      ],
+      "widths": [
+        375,
+        390,
+        768
+      ],
+      "steps": [
+        {
+          "click": ".nav-toggle"
+        }
+      ]
+    },
+    {
+      "name": "后台账号菜单",
+      "page": [
+        "admin"
+      ],
+      "widths": [
+        375,
+        390,
+        768
+      ],
+      "steps": [
+        {
+          "click": ".account-trigger"
+        }
+      ]
+    },
+    {
+      "name": "后台行内更多操作",
+      "page": [
+        "admin-products",
+        "admin-users"
+      ],
+      "widths": [
+        375,
+        390,
+        768
+      ],
+      "steps": [
+        {
+          "click": ".row-menu-btn"
+        }
+      ]
+    },
+    {
+      "name": "后台主题设置",
+      "page": [
+        "admin"
+      ],
+      "widths": [
+        375,
+        390,
+        768
+      ],
+      "steps": [
+        {
+          "click": ".nav-toggle"
+        },
+        {
+          "click": "[aria-label=\"主题与界面设置\"]"
+        }
+      ]
+    },
+    {
+      "name": "前台 AI 助手（首页）",
+      "page": [
+        "home"
+      ],
+      "widths": [
+        375,
+        390,
+        768
+      ],
+      "steps": [
+        {
+          "click": ".hero-ai-pill"
+        }
+      ]
+    },
+    {
+      "name": "前台 AI 助手（搜索）",
+      "page": [
+        "search"
+      ],
+      "widths": [
+        375,
+        390,
+        768
+      ],
+      "steps": [
+        {
+          "click": ".ai-entry"
+        }
+      ]
+    }
+  ]
+}

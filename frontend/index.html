@@ -6,6 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Campus Trade（校园交易平台）是面向高校学生的二手交易系统。">
     <title>Campus Trade · 校园交易平台</title>
+    <!-- 后台深色首帧底：脚本解析 HTML 时就置好 dataset，在 body 的浅色底（--bg）生效前先垫深色，避免刷新白闪 -->
+    <style>
+      html[data-admin-theme='dark'] { background-color: #070707; color-scheme: dark; }
+      html[data-admin-theme='dark'] body { background-color: #070707; }
+    </style>
+    <script>
+      /* 首帧前落定后台主题：等 Vue 挂载后再写 dataset，会先画一帧浅色页面（刷新白闪的来源）。
+         只在本就是 /admin 且已登录时置位；离开 /admin 时 App.vue 会清掉，登录跳转不会停在深色底上。 */
+      (function () {
+        try {
+          if (location.pathname.indexOf('/admin') === 0 &&
+              localStorage.getItem('campus_admin_theme') === 'dark' &&
+              localStorage.getItem('token')) {
+            document.documentElement.dataset.adminTheme = 'dark'
+          }
+        } catch (e) { /* localStorage 不可用时保持浅色即可 */ }
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

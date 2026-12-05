@@ -7,6 +7,8 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 import './assets/mobile-app.css'
+// 手机适配补丁：输入框 16px、可点 44、最小字号 12（只在 ≤767 生效）
+import './assets/mobile-fit.css'
 import { useUserStore } from './stores/user'
 import { lazyLoad } from './directives/lazyLoad'
 import { reveal } from './directives/reveal'

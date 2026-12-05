@@ -757,3 +757,62 @@ html[data-admin-density='roomy'] .admin-shell .admin-table-bar {
 .admin-shell .op-btn:hover {
   background: var(--ad-accent-soft);
 }
+
+/* ============ 电脑端：把页头标题与说明移到顶栏面包屑 ============
+   目的：列表页的主体（筛选卡 + 表格）整体上移，不再被两行标题占位。
+   标题与说明用 sr-only 留在 DOM 里（屏幕阅读器仍能读到），可见文案放到顶栏。
+   手机与平板（≤1023）不放面包屑，页头照旧完整显示。 */
+@media (min-width: 1024px) {
+  .admin-shell .admin-main .page-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    column-gap: 0;
+    row-gap: 0;
+    margin-bottom: 10px;
+  }
+
+  /* 标题块里只保留徽标一类的状态元素（公告条数、只读锁、引擎状态）；
+     只剩标题和说明的页面这块宽度归零，主体内容与表格左边对齐 */
+  .admin-shell .admin-main .page-head > div:first-child {
+    align-self: center;
+    margin-right: 0;
+  }
+
+  .admin-shell .admin-main .page-head > div:first-child:has(> *:not(h1):not(.page-sub)) {
+    margin-right: 14px;
+  }
+
+  .admin-shell .admin-main .page-head > div:first-child > h1,
+  .admin-shell .admin-main .page-head > div:first-child > .page-sub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* 筛选卡和主操作同排：卡占满剩余宽度，按钮贴右下，与卡内的查询按钮对齐 */
+  .admin-shell .admin-main .page-head > form.head-tools.is-filter {
+    order: 1;
+    flex: 1 1 560px;
+    width: auto;
+    margin-top: 0;
+  }
+
+  /* 主操作放到筛选卡右侧，底边与卡内的「查询」对齐 */
+  /* 标题消失后，孤零零的计数补一个「共」字才好读 */
+  .admin-shell .admin-main .page-head .title-count::before { content: '共 '; }
+
+  .admin-shell .admin-main .page-head > :is(.btn, .btn-primary, .btn-ghost, .head-actions) {
+    order: 2;
+    flex: none;
+    margin-left: 12px;
+    margin-bottom: 10px;
+  }
+}
