@@ -6,7 +6,7 @@
         <p class="dash-sub">{{ todayLabel }} · 更新于 {{ updatedAt || '—' }}</p>
       </div>
       <div class="head-tools">
-        <button type="button" class="btn-ghost" :disabled="loading" @click="load">刷新</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="loading" @click="load">刷新</AdminButton>
       </div>
     </header>
 
@@ -18,17 +18,18 @@
 
     <div v-else-if="loadError" class="panel dash-error">
       <p>{{ loadError }}</p>
-      <button type="button" class="btn-ghost" @click="load">重新加载</button>
+      <AdminButton type="button" class="btn-ghost" @click="load">重新加载</AdminButton>
     </div>
 
     <template v-else-if="stats">
       <!-- 一个重要数字 + 贴边迷你走势：涨跌看一眼就够，不单独占一张大图 -->
       <div class="dash-kpis">
-        <router-link v-for="item in kpis" :key="item.key" :to="item.to" class="panel dash-kpi">
+        <router-link v-for="item in kpis" :key="item.key" :to="item.to" class="panel dash-kpi" :class="`kpi--${item.key}`">
           <span class="dash-label">{{ item.label }}</span>
           <strong class="dash-big">{{ item.value }}</strong>
           <span class="dash-spark" aria-hidden="true">
-            <svg viewBox="0 0 100 28" preserveAspectRatio="none">
+            <svg viewBox="0 0 100 30" preserveAspectRatio="none">
+              <path class="dash-spark-area" :d="item.area" />
               <path :d="item.path" vector-effect="non-scaling-stroke" />
             </svg>
             <i :style="{ top: item.dotTop + '%' }"></i>
@@ -88,6 +89,7 @@
           </header>
           <div
             class="dash-plot"
+            :class="{ 'is-empty': !gmvPeak }"
             role="img"
             aria-label="近 14 天成交额走势"
             @pointermove="onPlotMove"
@@ -129,6 +131,7 @@
               <b>{{ row.count }}</b>
             </li>
           </ul>
+          <p v-else class="dash-empty-note">上架商品后，这里按类目列出在售数量排行。</p>
           <p v-if="categoryRest" class="dash-note">另有 {{ categoryRest }} 件在售商品未进入前 {{ categoryRank.length }} 个类目</p>
         </article>
       </div>
@@ -143,6 +146,7 @@
           <div v-if="productSegs.length" class="dash-seg">
             <i v-for="seg in productSegs" :key="seg.key" :style="{ width: seg.percent + '%', background: seg.color }"></i>
           </div>
+          <p v-else class="dash-empty-note">平台还没有商品，在售、预留、已售、已下架的占比暂时为空。</p>
           <ul v-if="productSegs.length" class="dash-seg-list">
             <li v-for="seg in productSegs" :key="seg.key">
               <i :style="{ background: seg.color }"></i>
@@ -241,6 +245,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { getStats, listOrders, getFeedbackStats } from '@/api/admin'
 import { formatPrice } from '@/utils/price'
+import AdminButton from '@/components/admin/AdminButton.vue'
 
 /* 形状按「这组数据想说的话」定：
    四个总量 + 涨跌 → 大数字配迷你走势；一周节奏 → 一格一天的深浅格（3 行 × 7 列）；
@@ -311,14 +316,22 @@ const series = (key) => trends.value.map((row) => Number(row[key] || 0))
 const spark = (values) => {
   const max = Math.max(...values, 1)
   const last = values.at(-1) || 0
-  const y = (v) => 26 - (v / max) * 22
-  const path = values
-    .map((v, i) => {
-      const x = values.length <= 1 ? 50 : (i / (values.length - 1)) * 100
-      return `${i ? 'L' : 'M'}${x.toFixed(2)} ${y(v).toFixed(2)}`
-    })
-    .join(' ')
-  return { path, dotTop: (y(last) / 28) * 100 }
+  const y = (v) => 21 - (v / max) * 15
+  const pt = (v, i) => [
+    values.length <= 1 ? 50 : (i / (values.length - 1)) * 100,
+    y(v)
+  ]
+  // 相邻点取中点做控制点，得到穿过各点的平滑折线
+  const pts = values.map(pt)
+  let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]
+    const [x1, y1] = pts[i]
+    const cx = (x0 + x1) / 2
+    d += ` C${cx.toFixed(2)} ${y0.toFixed(2)} ${cx.toFixed(2)} ${y1.toFixed(2)} ${x1.toFixed(2)} ${y1.toFixed(2)}`
+  }
+  const area = `${d} L${pts.at(-1)[0].toFixed(2)} 30 L${pts[0][0].toFixed(2)} 30 Z`
+  return { path: d, area, dotTop: (y(last) / 30) * 100 }
 }
 
 const kpis = computed(() => {
@@ -327,9 +340,9 @@ const kpis = computed(() => {
   const today = trends.value.at(-1) || {}
   const build = (key, label, value, raw, deltaValue, prefix, to) => {
     const values = series(raw)
-    const { path, dotTop } = spark(values)
+    const { path, area, dotTop } = spark(values)
     return {
-      key, label, value, to, path, dotTop,
+      key, label, value, to, path, area, dotTop,
       delta: `${prefix}${formatNum(deltaValue)}`,
       tone: Number(deltaValue) > 0 ? 'is-up' : 'is-flat'
     }

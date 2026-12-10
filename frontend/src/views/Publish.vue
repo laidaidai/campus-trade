@@ -170,6 +170,7 @@
                       :class="['segment', { active: form.condition === c.value }]"
                     >
                       <input type="radio" :value="c.value" v-model="form.condition" />
+                      <span class="segment-icon"><IslandIcon :name="conditionIconOf(c.value)" :size="16" /></span>
                       {{ c.label }}
                     </label>
                   </div>
@@ -196,15 +197,16 @@
               <div class="category-grid" :class="{ invalid: errors.category }" role="radiogroup" aria-labelledby="category-label" aria-required="true">
                 <label
                   v-for="cat in categories"
-                  :key="cat.id"
+                  :key="cat.dbName"
                   :class="['category-item', { active: form.category === cat.dbName }]"
                 >
                   <input type="radio" :value="cat.dbName" v-model="form.category" />
-                  <span class="category-icon"><Icon :name="cat.id" /></span>
+                  <span class="category-icon"><IslandIcon :name="cat.icon" :size="20" /></span>
                   <span class="category-name">{{ cat.name }}</span>
                 </label>
               </div>
               <span id="category-label" class="sr-only">商品分类</span>
+              <p v-if="retiredCategory && !errors.category" class="field-warn">原分类「{{ retiredCategory }}」已停用，请重新选择分类</p>
               <p v-if="errors.category" class="field-error">{{ errors.category }}</p>
             </section>
           </div>
@@ -256,7 +258,6 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import ImageUploader from '@/components/ImageUploader.vue'
-import Icon from '@/components/Icon.vue'
 import { getCategories } from '@/api/category'
 import { createProduct, getProductById, updateProduct } from '@/api/product'
 import { describeStream, getAiStatus } from '@/api/ai'
@@ -267,6 +268,8 @@ import { useFeatureStore } from '@/stores/feature'
 import { getImageUrl, toRelativeUploadUrl } from '@/config'
 import { formatPrice } from '@/utils/price'
 import { CONDITIONS, getConditionText } from '@/utils/condition'
+import { categoryIconOf, conditionIconOf } from '@/config/productTags'
+import IslandIcon from '@/components/island/IslandIcon.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -322,6 +325,12 @@ const completion = computed(() => {
 })
 
 const categories = ref([])
+// 编辑老商品时原类目可能已被后台停用：不在可选列表里就要求改选，避免提交后卡在保存
+const retiredCategory = computed(() => {
+  const name = form.value.category
+  if (!name || !categories.value.length) return ''
+  return categories.value.some((c) => c.dbName === name) ? '' : name
+})
 const submitting = ref(false)
 const isEdit = ref(false)
 const editingId = ref(null)
@@ -346,6 +355,7 @@ const validateForm = () => {
   else if (Number(p) > 9999999) e.price = '价格不能超过 9,999,999 元'
   if (!form.value.condition) e.condition = '请选择成色'
   if (!form.value.category) e.category = '请选择商品分类'
+  else if (retiredCategory.value) e.category = '原分类已停用，请重新选择分类'
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -359,7 +369,7 @@ watch(form, (val) => {
   if (e.description && val.description?.trim()) delete e.description
   if (e.price && /^\d+(\.\d{1,2})?$/.test(String(val.price ?? '').trim()) && Number(val.price) > 0 && Number(val.price) <= 9999999) delete e.price
   if (e.condition && val.condition) delete e.condition
-  if (e.category && val.category) delete e.category
+  if (e.category && val.category && !retiredCategory.value) delete e.category
   errors.value = e
 }, { deep: true })
 
@@ -426,29 +436,15 @@ watch(
   { deep: true }
 )
 
-// 分类ID映射(用于图标显示)
-const categoryMap = {
-  '电子产品': 'electronics',
-  '图书教材': 'books',
-  '服装鞋帽': 'clothes',
-  '生活用品': 'daily',
-  '运动器材': 'sports',
-  '美妆护肤': 'beauty',
-  '数码配件': 'digital',
-  '文具用品': 'stationery',
-  '食品饮料': 'food',
-  '其他': 'other'
-}
-
 // 获取分类列表
 const fetchCategories = async () => {
   try {
     const response = await getCategories()
     if (response.success) {
       categories.value = response.data.map(cat => ({
-        id: categoryMap[cat.name] || 'other',
         name: cat.name,
-        dbName: cat.name
+        dbName: cat.name,
+        icon: categoryIconOf(cat.name, cat.icon)
       }))
     }
   } catch (error) {
@@ -1118,6 +1114,12 @@ const handleGenerateDescription = async () => {
   font-size: 12px;
 }
 
+.field-warn {
+  margin: 6px 0 0;
+  color: var(--warning-ink, #9a6b00);
+  font-size: 12px;
+}
+
 /* 价格 */
 .price-row {
   display: grid;
@@ -1170,8 +1172,9 @@ const handleGenerateDescription = async () => {
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 38px;
-  padding: 0 13px;
+  padding: 0 13px 0 10px;
   background: var(--cream-1);
   border-radius: var(--radius-full);
   color: var(--text-2);
@@ -1182,6 +1185,8 @@ const handleGenerateDescription = async () => {
 }
 
 .segment input { position: absolute; opacity: 0; pointer-events: none; }
+.segment-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; transition: background-color 0.2s var(--fish-ease); }
+.segment.active .segment-icon { background: rgba(255, 255, 255, 0.92); }
 .segment:hover { background: var(--cream-2); }
 .segment.active { background: var(--ink); color: var(--card); font-weight: 600; }
 
@@ -1212,7 +1217,7 @@ const handleGenerateDescription = async () => {
 .category-item.active { background: var(--primary-3); color: var(--primary-2); font-weight: 600; }
 
 .category-icon { display: inline-flex; flex-shrink: 0; }
-.category-icon :deep(svg) { width: 17px; height: 17px; }
+.category-icon :deep(svg) { width: 100%; height: 100%; }
 .category-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* AI 按钮 */

@@ -61,7 +61,7 @@ export const getAllProducts = async (
     FROM products p
     LEFT JOIN users u ON p.seller_id = u.id
     LEFT JOIN favorites f ON p.id = f.product_id
-    WHERE ${SELLER_PUBLIC_VISIBLE_SQL}
+    WHERE ${SELLER_PUBLIC_VISIBLE_SQL} AND p.admin_hidden = 0
   `;
   
   const params: any[] = [];
@@ -133,11 +133,13 @@ export const getAllProducts = async (
 
 export const getProductById = async (
   id: number,
-  options?: { includeUnboundSeller?: boolean }
+  options?: { includeUnboundSeller?: boolean; includeHidden?: boolean }
 ): Promise<ProductWithSeller | null> => {
   const visibilityClause = options?.includeUnboundSeller
     ? ''
     : ` AND ${SELLER_PUBLIC_VISIBLE_SQL}`;
+  // 被管理员隐藏的商品对外一律 404；仅卖家本人与管理员预览时放行
+  const hiddenClause = options?.includeHidden ? '' : ' AND p.admin_hidden = 0';
   const [rows] = await pool.query<RowDataPacket[]>(
     `
     SELECT 
@@ -163,7 +165,7 @@ export const getProductById = async (
     FROM products p
     LEFT JOIN users u ON p.seller_id = u.id
     LEFT JOIN favorites f ON p.id = f.product_id
-    WHERE p.id = ? AND p.status != 'removed'${visibilityClause}
+    WHERE p.id = ? AND p.status != 'removed'${hiddenClause}${visibilityClause}
     GROUP BY p.id
     `,
     [id]
@@ -222,15 +224,21 @@ export const createProduct = async (productData: {
   return result.insertId;
 };
 
-export const getProductStatusForSeller = async (
+/** 卖家视角读取自己商品的状态、类目与隐藏标记，编辑/改状态的守卫共用一次查询 */
+export const getProductOwnedState = async (
   id: number,
   sellerId: number
-): Promise<string | null> => {
+): Promise<{ status: string; category: string; admin_hidden: number } | null> => {
   const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT status FROM products WHERE id = ? AND seller_id = ? LIMIT 1',
+    'SELECT status, category, admin_hidden FROM products WHERE id = ? AND seller_id = ? LIMIT 1',
     [id, sellerId]
   );
-  return rows.length ? (rows[0].status as string) : null;
+  if (!rows.length) return null;
+  return {
+    status: String(rows[0].status),
+    category: String(rows[0].category || ''),
+    admin_hidden: Number(rows[0].admin_hidden || 0)
+  };
 };
 
 export const updateProductStatus = async (

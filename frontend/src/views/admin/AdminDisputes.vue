@@ -8,7 +8,7 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>纠纷状态</span>
-          <select v-model="statusFilter" class="filter-select" aria-label="状态筛选" @change="reload(1)">
+          <AdminSelect v-model="statusFilter" class="filter-select" aria-label="状态筛选" @change="reload(1)">
             <option value="all">全部状态</option>
             <option value="active">待处理</option>
             <option value="open">待受理</option>
@@ -18,11 +18,11 @@
             <option value="rejected">未支持</option>
             <option value="closed">已结案</option>
             <option value="cancelled">已撤销</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field is-grow">
           <span>关键词</span>
-          <input
+          <AdminInput
             v-model="search"
             type="search"
             class="search-input"
@@ -30,7 +30,7 @@
             aria-label="搜索纠纷"
           />
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
@@ -74,9 +74,9 @@
             <td class="muted">{{ d.initiator_name || '—' }}</td>
             <td class="muted">{{ formatDate(d.updated_at) }}</td>
             <td>
-              <button type="button" class="op-btn" @click.stop="openDetail(d)">
+              <AdminButton type="button" class="op-btn" @click.stop="openDetail(d)">
                 {{ ['open', 'processing', 'resolved', 'rejected'].includes(d.status) ? '处理' : '查看' }}
-              </button>
+              </AdminButton>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -90,7 +90,7 @@
     </div>
 
     <div class="dispute-cards">
-      <button
+      <AdminButton
         v-for="d in items"
         :key="`card-${d.id}`"
         type="button"
@@ -110,16 +110,16 @@
           <span>{{ d.initiator_name || '—' }} · {{ formatDate(d.updated_at) }}</span>
           <span>{{ ['open', 'processing', 'resolved', 'rejected'].includes(d.status) ? '处理 ›' : '查看 ›' }}</span>
         </div>
-      </button>
+      </AdminButton>
       <p v-if="!items.length && !loading" class="empty">没有匹配的纠纷</p>
     </div>
 
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 条纠纷</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -226,10 +226,10 @@
           </p>
           <p class="handle-tip">超期未履行将自动计入义务方信用（默认 1 次提醒 / 累计 2 次受限 / 3 次失信，阈值见安全设置）；确认履行后义务方信用回升一级。</p>
           <div v-if="detail.fulfillment_status !== 'confirmed'" class="fulfill-actions">
-            <button type="button" class="btn-primary" :disabled="fulfillSaving" @click="handleFulfill('confirm')">
+            <AdminButton type="button" class="btn-primary" :disabled="fulfillSaving" @click="handleFulfill('confirm')">
               {{ fulfillSaving ? '提交中…' : '核实已履行，确认' }}
-            </button>
-            <button
+            </AdminButton>
+            <AdminButton
               v-if="detail.fulfillment_status === 'claimed'"
               type="button"
               class="btn-ghost"
@@ -237,7 +237,7 @@
               @click="handleFulfill('reject')"
             >
               驳回履行声明
-            </button>
+            </AdminButton>
           </div>
         </div>
 
@@ -252,32 +252,32 @@
           <div class="handle-grid">
             <label class="field">
               <span>处理状态</span>
-              <select v-model="form.status">
+              <AdminSelect v-model="form.status">
                 <option value="processing">处理中</option>
                 <option value="resolved">裁决：已解决（进入申诉期）</option>
                 <option value="rejected">裁决：未支持（进入申诉期）</option>
                 <option v-if="['resolved', 'rejected'].includes(detail.status)" value="closed">核实履行，提前结案</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="field">
               <span>处理结果</span>
-              <select v-model="form.resolution">
+              <AdminSelect v-model="form.resolution">
                 <option value="">暂不选择</option>
                 <option value="refund">退款 / 退货</option>
                 <option value="return">退货退款</option>
                 <option value="compensate">部分补偿</option>
                 <option value="no_action">维持原交易</option>
                 <option value="other">其他处理</option>
-              </select>
+              </AdminSelect>
             </label>
           </div>
 
           <label v-if="needsLiableParty" class="field">
             <span>履行义务方（线下退款 / 退货 / 补偿）</span>
-            <select v-model="form.liable_user_id">
+            <AdminSelect v-model="form.liable_user_id">
               <option :value="detail.seller_id">卖家 {{ detail.seller_name }}（默认）</option>
               <option :value="detail.buyer_id">买家 {{ detail.buyer_name }}</option>
-            </select>
+            </AdminSelect>
           </label>
 
           <label class="field">
@@ -312,8 +312,8 @@
 
       <template #footer>
         <div class="modal-foot-actions">
-          <button type="button" class="btn-ghost" @click="closeDetail">关闭</button>
-          <button
+          <AdminButton type="button" class="btn-ghost" @click="closeDetail">关闭</AdminButton>
+          <AdminButton
             v-if="detail && detail.status !== 'cancelled' && detail.status !== 'closed'"
             type="submit"
             form="dispute-handle-form"
@@ -321,7 +321,7 @@
             :disabled="saving"
           >
             {{ saving ? '保存中…' : (form.status === 'closed' ? '确认结案' : '保存处理') }}
-          </button>
+          </AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -337,6 +337,9 @@ import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
 import toast from '@/utils/toast'
 import { formatPrice } from '@/utils/price'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const REASON_LABEL = {
   not_received: '未收到商品 / 未完成面交',

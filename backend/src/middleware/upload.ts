@@ -95,25 +95,61 @@ export const calculateFileHash = (filePath: string): Promise<string> => {
   });
 };
 
-// 根据哈希值查找已存在的文件
-export const findExistingFile = (hash: string, uploadType: string = 'products'): string | null => {
+// 内容哈希缓存：文件名 → 哈希，按「大小 + 修改时间」失效，避免每次上传都把整个目录读一遍
+const contentHashCache = new Map<string, string>();
+
+const hashFileSync = (filePath: string): string =>
+  crypto.createHash('md5').update(fs.readFileSync(filePath)).digest('hex');
+
+/**
+ * 根据哈希值查找已存在的文件。
+ *
+ * 先按命名规则匹配（上传后的文件以哈希命名），匹配不到再按文件内容比对：
+ * 种子图（seed-*.jpg）和早期随机命名的文件不带哈希，只比文件名会把同一张图重复存一份。
+ * 内容比对先用文件大小筛一遍，只对同尺寸文件算哈希，并缓存结果。
+ */
+export const findExistingFile = (
+  hash: string,
+  uploadType: string = 'products',
+  size?: number,
+  exclude?: string
+): string | null => {
   const targetDir = (uploadType === 'avatar' || uploadType === 'avatars') ? avatarDir : productImagesDir;
-  
+
   if (!fs.existsSync(targetDir)) {
     return null;
   }
-  
-  const files = fs.readdirSync(targetDir);
-  
+
+  // 新上传的文件此刻已经落在目标目录里，比对时必须排除它自己，否则永远命中自身
+  const files = fs.readdirSync(targetDir).filter(file => file !== exclude);
+
+  const renamed = files.find(file => file.includes(hash));
+  if (renamed) return renamed;
+
   for (const file of files) {
     const filePath = path.join(targetDir, file);
-    
-    // 检查文件名中是否包含哈希值(我们将采用新的命名规则)
-    if (file.includes(hash)) {
-      return file;
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(filePath);
+    } catch {
+      continue;
     }
+    if (!stat.isFile()) continue;
+    if (size && stat.size !== size) continue;
+
+    const cacheKey = `${filePath}:${stat.size}:${stat.mtimeMs}`;
+    let cached = contentHashCache.get(cacheKey);
+    if (!cached) {
+      try {
+        cached = hashFileSync(filePath);
+      } catch {
+        continue;
+      }
+      contentHashCache.set(cacheKey, cached);
+    }
+    if (cached === hash) return file;
   }
-  
+
   return null;
 };
 

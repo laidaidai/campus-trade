@@ -28,6 +28,7 @@ router.post('/users/:id/notify', AdminController.notifyUser);
 router.get('/products', AdminController.listProducts);
 router.get('/products/:id', AdminController.getProductDetail);
 router.patch('/products/:id/status', AdminController.setProductStatus);
+router.patch('/products/:id/hidden', AdminController.setProductHidden);
 
 router.get('/orders', AdminController.listOrders);
 router.get('/orders/:id', AdminController.getOrderDetail);

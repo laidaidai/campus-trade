@@ -53,7 +53,7 @@
 
         <div class="cat-row" role="group" aria-label="按分类浏览">
           <button
-            v-for="cat in quickCategories"
+            v-for="cat in categoryChips"
             :key="cat"
             type="button"
             :class="['cat-chip', { active: categoryFilter === cat }]"
@@ -146,6 +146,7 @@ import { useRoute, useRouter } from 'vue-router'
 import XHSProductCard from '@/components/XHSProductCard.vue'
 import ClotheslineRail from '@/components/ClotheslineRail.vue'
 import { getProducts } from '@/api/product'
+import { getCategories } from '@/api/category'
 import { getAiStatus } from '@/api/ai'
 import { getImageUrl } from '@/config'
 import { resolveAvatar } from '@/utils/avatar'
@@ -169,7 +170,23 @@ const openAiAssistant = (prompt = '') => {
   window.dispatchEvent(new CustomEvent('open-ai-assistant', { detail: prompt ? { prompt } : undefined }))
 }
 
-const quickCategories = ['图书教材', '电子产品', '生活用品', '服装鞋帽', '运动器材', '美妆护肤', '数码配件', '文具用品', '食品饮料', '其他']
+// 分类入口跟随后台类目表：停用的类目自动消失，不再写死一份可能过期的名字
+const quickCategories = ref([])
+const categoryChips = computed(() => {
+  const names = quickCategories.value
+  const active = categoryFilter.value
+  // 旧链接带着已停用类目进来时，仍然给出这一枚用于取消筛选
+  return active && !names.includes(active) ? [active, ...names] : names
+})
+const fetchQuickCategories = async () => {
+  try {
+    const res = await getCategories()
+    const list = res?.data || res || []
+    quickCategories.value = list.map((c) => c.name).filter(Boolean).slice(0, 10)
+  } catch (e) {
+    console.error('获取分类失败:', e)
+  }
+}
 
 
 const results = ref([])
@@ -318,8 +335,9 @@ const clearSearch = () => {
 }
 
 onMounted(async () => {
+  await fetchQuickCategories()
   // 旧链接 /search?q=分类名：迁移为 category，避免被当成关键词与分类串味
-  if (!categoryFilter.value && quickCategories.includes(searchQuery.value)) {
+  if (!categoryFilter.value && quickCategories.value.includes(searchQuery.value)) {
     await router.replace({ path: '/search', query: { category: searchQuery.value } })
   }
   if (hasFilters.value) fetchResults(true)

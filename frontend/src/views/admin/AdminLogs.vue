@@ -8,7 +8,7 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>操作类型</span>
-          <select v-model="actionFilter" class="filter-select" aria-label="操作类型筛选" @change="reload(1)">
+          <AdminSelect v-model="actionFilter" class="filter-select" aria-label="操作类型筛选" @change="reload(1)">
             <option value="all">全部操作</option>
             <option value="ban_user">封禁用户</option>
             <option value="unban_user">解封用户</option>
@@ -37,11 +37,11 @@
             <option value="reply_feedback">回复反馈</option>
             <option value="close_feedback">关闭反馈</option>
             <option value="reset_password">重置密码</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field is-grow">
           <span>操作人</span>
-          <input
+          <AdminInput
             v-model="adminSearch"
             type="search"
             class="search-input"
@@ -49,7 +49,7 @@
             aria-label="搜索操作人"
           />
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
@@ -89,21 +89,21 @@
                 class="revert-state"
                 :title="`已由 ${l.reverted_by_name || '管理员'} 撤销于 ${formatFull(l.reverted_at)}`"
               >已撤销</span>
-              <button
+              <AdminButton
                 v-else-if="isSuperAdmin && l.can_revert"
                 type="button"
                 class="op-btn"
                 :disabled="revertingId === l.id"
                 :title="l.revert_hint"
                 @click="onRevert(l)"
-              >{{ revertingId === l.id ? '处理中…' : '撤销' }}</button>
-              <button
+              >{{ revertingId === l.id ? '处理中…' : '撤销' }}</AdminButton>
+              <AdminButton
                 v-else
                 type="button"
                 class="revert-state linkish"
                 :title="l.revert_reason || l.revert_hint || '仅超级管理员可撤销'"
                 @click="openDetail(l)"
-              >查看详情</button>
+              >查看详情</AdminButton>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -116,9 +116,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 条</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -193,14 +193,14 @@
         </section>
       </div>
       <template #footer>
-        <button type="button" class="btn-ghost" @click="closeDetail">关闭</button>
-        <button
+        <AdminButton type="button" class="btn-ghost" @click="closeDetail">关闭</AdminButton>
+        <AdminButton
           v-if="detail && detail.log.can_revert && isSuperAdmin && !detail.log.reverted_at"
           type="button"
           class="btn-primary"
           :disabled="revertingId === detail.log.id"
           @click="onRevert(detail.log)"
-        >{{ revertingId === detail.log.id ? '处理中…' : '撤销该操作' }}</button>
+        >{{ revertingId === detail.log.id ? '处理中…' : '撤销该操作' }}</AdminButton>
       </template>
     </AdminDrawer>
   </section>
@@ -213,6 +213,9 @@ import { useUserStore } from '@/stores/user'
 import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
 import { showConfirm, showAlert } from '@/utils/dialog'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const userStore = useUserStore()
 const isSuperAdmin = computed(() => userStore.userInfo?.role === 'super_admin')
@@ -250,7 +253,11 @@ const ACTION_LABEL = {
   update_feature_flags: '调整功能开关',
   update_reminder_settings: '调整提醒设置',
   reply_feedback: '回复反馈', close_feedback: '关闭反馈',
-  reset_password: '重置密码', reset_avatar: '重置头像'
+  reset_password: '重置密码', reset_avatar: '重置头像',
+  create_user: '新建用户', update_user: '编辑用户', delete_user: '删除用户',
+  adjust_user_trust: '调整信用', review_trust_appeal: '处理信用申诉',
+  order_dispute: '发起纠纷', confirm_dispute_fulfillment: '确认纠纷履约',
+  reject_dispute_fulfillment: '驳回纠纷履约'
 }
 const ACTION_DOT = {
   ban_user: 'dot--red', unban_user: 'dot--green',
@@ -270,7 +277,11 @@ const ACTION_DOT = {
   update_feature_flags: 'dot--amber',
   update_reminder_settings: 'dot--blue',
   reply_feedback: 'dot--blue', close_feedback: 'dot--gray',
-  reset_password: 'dot--amber', reset_avatar: 'dot--amber'
+  reset_password: 'dot--amber', reset_avatar: 'dot--amber',
+  create_user: 'dot--blue', update_user: 'dot--amber', delete_user: 'dot--red',
+  adjust_user_trust: 'dot--amber', review_trust_appeal: 'dot--amber',
+  order_dispute: 'dot--amber', confirm_dispute_fulfillment: 'dot--green',
+  reject_dispute_fulfillment: 'dot--red'
 }
 
 const FIELD_LABELS = {
@@ -306,7 +317,8 @@ const targetLabel = (log) => {
   const typeMap = {
     user: '用户', product: '商品', category: '类目', order: '订单',
     review: '评价', file: '文件', notification: '公告', system: '系统',
-    feedback: '反馈工单'
+    feedback: '反馈工单', order_dispute: '纠纷', trust: '信用',
+    settings: '系统设置', message: '消息'
   }
   const type = typeMap[log.target_type] || log.target_type
   return log.target_id ? `${type} #${log.target_id}` : type

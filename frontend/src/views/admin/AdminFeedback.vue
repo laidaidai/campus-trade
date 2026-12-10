@@ -8,34 +8,34 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field is-grow">
           <span>关键词</span>
-          <input v-model="keyword" type="search" class="search-input" placeholder="主题 / 用户名 / 邮箱" aria-label="搜索反馈" />
+          <AdminInput v-model="keyword" type="search" class="search-input" placeholder="主题 / 用户名 / 邮箱" aria-label="搜索反馈" />
         </label>
         <label class="filter-field">
           <span>工单状态</span>
-          <select v-model="status" class="filter-select" aria-label="状态筛选" @change="reload(1)">
+          <AdminSelect v-model="status" class="filter-select" aria-label="状态筛选" @change="reload(1)">
             <option value="all">全部状态</option>
             <option value="pending">待回复</option>
             <option value="replied">已回复</option>
             <option value="closed">已关闭</option>
-          </select>
+          </AdminSelect>
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
     <div class="stat-strip">
-      <button type="button" class="stat-cell" :class="{ active: status === 'pending' }" @click="setStatus('pending')">
+      <AdminButton type="button" class="stat-cell" :class="{ active: status === 'pending' }" @click="setStatus('pending')">
         <span>待回复</span><b>{{ stats.pending }}</b>
-      </button>
-      <button type="button" class="stat-cell is-warn" :class="{ active: overdueOnly }" @click="toggleOverdue">
+      </AdminButton>
+      <AdminButton type="button" class="stat-cell is-warn" :class="{ active: overdueOnly }" @click="toggleOverdue">
         <span>超时未回复</span><b>{{ stats.overdue }}</b>
-      </button>
-      <button type="button" class="stat-cell" :class="{ active: status === 'replied' }" @click="setStatus('replied')">
+      </AdminButton>
+      <AdminButton type="button" class="stat-cell" :class="{ active: status === 'replied' }" @click="setStatus('replied')">
         <span>已回复</span><b>{{ stats.replied }}</b>
-      </button>
-      <button type="button" class="stat-cell" :class="{ active: status === 'closed' }" @click="setStatus('closed')">
+      </AdminButton>
+      <AdminButton type="button" class="stat-cell" :class="{ active: status === 'closed' }" @click="setStatus('closed')">
         <span>已关闭</span><b>{{ stats.closed }}</b>
-      </button>
+      </AdminButton>
     </div>
 
     <div class="table-wrap">
@@ -69,7 +69,7 @@
             <td class="mono" :class="{ 'overdue-text': isOverdue(t) }">{{ waitText(t) }}</td>
             <td class="muted">{{ formatFull(t.created_at) }}</td>
             <td>
-              <button type="button" class="op-btn" @click="openDetail(t)">处理</button>
+              <AdminButton type="button" class="op-btn" @click="openDetail(t)">处理</AdminButton>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -82,9 +82,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 条</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -105,7 +105,7 @@
             <div><span>类型</span><strong>{{ CATEGORY_LABEL[detail.ticket.category] || detail.ticket.category }}</strong></div>
             <div><span>提交时间</span><strong>{{ formatFull(detail.ticket.created_at) }}</strong></div>
             <div><span>等待时长</span><strong :class="{ 'overdue-text': isOverdue(detail.ticket) }">{{ waitText(detail.ticket) }}</strong></div>
-            <div><span>账号状态</span><strong>{{ detail.user?.status === 'banned' ? '已封禁' : detail.user ? '正常' : '访客提交' }}</strong></div>
+            <div><span>账号状态</span><strong>{{ detail.user ? userStatusText(detail.user.status) : '访客提交' }}</strong></div>
           </div>
         </section>
 
@@ -134,13 +134,13 @@
             <textarea v-model="replyContent" class="ad-textarea" rows="4" maxlength="2000" placeholder="请填写 2-2000 个字的回复" />
           </label>
           <div class="reply-actions">
-            <button type="button" class="btn-ghost" :disabled="saving" @click="togglePriority">
+            <AdminButton type="button" class="btn-ghost" :disabled="saving" @click="togglePriority">
               {{ detail.ticket.priority === 'high' ? '取消高优先级' : '设为高优先级' }}
-            </button>
-            <button type="button" class="btn-ghost danger-text" :disabled="saving" @click="closeTicket">关闭工单</button>
-            <button type="button" class="btn-primary" :disabled="saving || replyContent.trim().length < 2" @click="sendReply">
+            </AdminButton>
+            <AdminButton type="button" class="btn-ghost danger-text" :disabled="saving" @click="closeTicket">关闭工单</AdminButton>
+            <AdminButton type="button" class="btn-primary" :disabled="saving || replyContent.trim().length < 2" @click="sendReply">
               {{ saving ? '发送中…' : '发送回复' }}
-            </button>
+            </AdminButton>
           </div>
         </section>
         <p v-else class="closed-note">该工单已关闭，如需继续沟通请让用户重新提交反馈。</p>
@@ -163,6 +163,9 @@ import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
 import toast from '@/utils/toast'
 import { showConfirm } from '@/utils/dialog'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const CATEGORY_LABEL = {
   account: '账号问题', trade: '交易纠纷', report: '违规举报', suggestion: '产品建议', other: '其他'
@@ -173,6 +176,8 @@ const items = ref([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = 20
+const userStatusText = (s) => (s === 'banned' ? '已封禁' : s === 'deactivated' ? '已注销' : '正常')
+
 const status = ref('all')
 const keyword = ref('')
 const overdueOnly = ref(false)

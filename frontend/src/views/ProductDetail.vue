@@ -146,16 +146,19 @@
 
             <ul class="spec-row" style="--i: 3">
               <li class="spec">
+                <span class="spec-icon"><IslandIcon :name="categoryIconOf(product.category)" :size="18" /></span>
                 <span>分类</span>
                 <b>{{ getCategoryText(product.category) }}</b>
               </li>
               <li class="spec">
+                <span class="spec-icon"><IslandIcon :name="conditionIconOf(product.condition)" :size="18" /></span>
                 <span>成色</span>
                 <b>{{ getConditionText(product.condition) }}</b>
               </li>
               <li class="spec" :class="`spec--${product.status}`">
+                <span class="spec-icon"><IslandIcon :name="statusIconOf(product.status)" :size="18" /></span>
                 <span>状态</span>
-                <b><i class="spec-dot" aria-hidden="true"></i>{{ getStatusText(product.status) }}</b>
+                <b>{{ getStatusText(product.status) }}</b>
               </li>
             </ul>
 
@@ -416,6 +419,8 @@ import { getOrCreateConversation } from '@/api/message'
 import { addViewHistory } from '@/api/viewHistory'
 import { getUserReviews } from '@/api/user'
 import NoteWall from '@/components/ui/NoteWall.vue'
+import IslandIcon from '@/components/island/IslandIcon.vue'
+import { categoryIconOf, conditionIconOf, statusIconOf } from '@/config/productTags'
 import { getImageUrl, IMAGE_PLACEHOLDER } from '@/config'
 import { resolveAvatar } from '@/utils/avatar'
 import { formatPrice } from '@/utils/price'
@@ -1464,14 +1469,18 @@ onMounted(() => {
 .spec {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
+  gap: 6px;
+  padding: 5px 12px 5px 9px;
   background: var(--cream-1);
   border-radius: var(--radius-full);
   font-size: 12px;
 }
 
 .spec span { color: var(--text-3); }
+.spec-icon { display: inline-flex; flex: none; width: 18px; height: 18px; }
+.spec-icon :deep(svg) { width: 100%; height: 100%; }
+/* 曜石主题下图标描边是深色，垫一层奶油底板才看得清 */
+html[data-theme='obsidian'] .spec-icon { padding: 1.5px; border-radius: 6px; background: #f8f0dc; }
 .spec b {
   display: inline-flex;
   align-items: center;
@@ -1509,12 +1518,6 @@ onMounted(() => {
   color: var(--warn-text);
 }
 
-.spec-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: currentColor;
-}
 
 /* 描述 */
 .description { margin-top: 20px; }

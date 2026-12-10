@@ -5,20 +5,19 @@
         <h1>用户管理</h1>
         <p class="page-sub">检索用户账号、手机绑定、风险标签与后台处置记录。</p>
       </div>
-      <button v-if="isSuperAdmin" type="button" class="btn-primary" @click="openForm()">+ 新增用户</button>
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>账号状态</span>
-          <select v-model="phoneFilter" class="filter-select" aria-label="手机号筛选" @change="reload(1)">
+          <AdminSelect v-model="phoneFilter" class="filter-select" aria-label="手机号筛选" @change="reload(1)">
             <option value="all">全部账号</option>
             <option value="unbound">未绑手机（倒计时）</option>
             <option value="bound">已绑手机</option>
             <option value="deactivated">已注销</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field is-grow">
           <span>关键词</span>
-          <input
+          <AdminInput
             v-model="search"
             type="search"
             class="search-input"
@@ -27,13 +26,17 @@
           />
         </label>
         <div class="filter-actions">
-          <button type="submit" class="btn-primary">查询</button>
+          <AdminButton type="submit" class="btn-primary">查询</AdminButton>
         </div>
       </form>
     </header>
 
     <div class="table-wrap">
-      <AdminTableBar label="用户列表" :total="total" />
+      <AdminTableBar label="用户列表" :total="total">
+        <template v-if="isSuperAdmin" #actions>
+          <AdminButton type="button" class="btn-primary" @click="openForm()">+ 新增用户</AdminButton>
+        </template>
+      </AdminTableBar>
       <table class="admin-table">
         <thead>
           <tr>
@@ -89,22 +92,25 @@
             <td class="muted">{{ formatDate(u.created_at) }}</td>
             <td>
               <div class="op-cell">
-                <button type="button" class="op-btn" @click="openDetail(u)">详情</button>
+                <AdminButton type="button" class="op-btn" @click="openDetail(u)">详情</AdminButton>
                 <AdminRowMenu v-if="hasRowActions(u)">
                   <template v-if="u.id !== currentUserId">
-                    <button v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item" @click="openForm(u)">编辑资料</button>
-                    <button v-if="isSuperAdmin || u.role !== 'super_admin'" type="button" role="menuitem" class="row-menu-item" @click="handleResetPassword(u)">重置密码</button>
-                    <button type="button" role="menuitem" class="row-menu-item" @click="openNotifyModal(u)">发通知</button>
-                    <button v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item danger" @click="handleDelete(u)">删除用户</button>
+                    <AdminButton v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item" @click="openForm(u)">编辑资料</AdminButton>
+                    <AdminButton v-if="isSuperAdmin || u.role !== 'super_admin'" type="button" role="menuitem" class="row-menu-item" @click="handleResetPassword(u)">重置密码</AdminButton>
+                    <AdminButton type="button" role="menuitem" class="row-menu-item" @click="openNotifyModal(u)">发通知</AdminButton>
+                    <AdminButton v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item danger" @click="handleDelete(u)">删除用户</AdminButton>
                   </template>
                   <template v-if="u.role === 'user'">
-                    <button v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item" :class="{ danger: u.status === 'active' }" @click="openDisposal(u)">
+                    <AdminButton v-if="isSuperAdmin && u.status === 'deactivated'" type="button" role="menuitem" class="row-menu-item" @click="restoreUser(u)">
+                      恢复账号
+                    </AdminButton>
+                    <AdminButton v-else-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item danger" @click="openDisposal(u)">
                       账号处置
-                    </button>
-                    <button v-if="isSuperAdmin && u.status === 'active'" type="button" role="menuitem" class="row-menu-item" @click="toggleAdmin(u)">设为管理员</button>
+                    </AdminButton>
+                    <AdminButton v-if="isSuperAdmin && u.status === 'active'" type="button" role="menuitem" class="row-menu-item" @click="toggleAdmin(u)">设为管理员</AdminButton>
                   </template>
                   <template v-else-if="u.role === 'admin' && isSuperAdmin && u.id !== currentUserId">
-                    <button type="button" role="menuitem" class="row-menu-item danger" @click="toggleAdmin(u)">撤销管理员</button>
+                    <AdminButton type="button" role="menuitem" class="row-menu-item danger" @click="toggleAdmin(u)">撤销管理员</AdminButton>
                   </template>
                 </AdminRowMenu>
                 <span v-else-if="u.id === currentUserId" class="muted">当前账号</span>
@@ -140,22 +146,25 @@
           <span class="mono muted">商品 {{ u.product_count }} / 订单 {{ u.order_count }}</span>
         </div>
         <div class="op-cell">
-          <button type="button" class="op-btn" @click="openDetail(u)">详情</button>
+          <AdminButton type="button" class="op-btn" @click="openDetail(u)">详情</AdminButton>
           <AdminRowMenu v-if="hasRowActions(u)">
             <template v-if="u.id !== currentUserId">
-              <button v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item" @click="openForm(u)">编辑资料</button>
-              <button v-if="isSuperAdmin || u.role !== 'super_admin'" type="button" role="menuitem" class="row-menu-item" @click="handleResetPassword(u)">重置密码</button>
-              <button type="button" role="menuitem" class="row-menu-item" @click="openNotifyModal(u)">发通知</button>
-              <button v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item danger" @click="handleDelete(u)">删除用户</button>
+              <AdminButton v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item" @click="openForm(u)">编辑资料</AdminButton>
+              <AdminButton v-if="isSuperAdmin || u.role !== 'super_admin'" type="button" role="menuitem" class="row-menu-item" @click="handleResetPassword(u)">重置密码</AdminButton>
+              <AdminButton type="button" role="menuitem" class="row-menu-item" @click="openNotifyModal(u)">发通知</AdminButton>
+              <AdminButton v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item danger" @click="handleDelete(u)">删除用户</AdminButton>
             </template>
             <template v-if="u.role === 'user'">
-              <button v-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item" :class="{ danger: u.status === 'active' }" @click="openDisposal(u)">
+              <AdminButton v-if="isSuperAdmin && u.status === 'deactivated'" type="button" role="menuitem" class="row-menu-item" @click="restoreUser(u)">
+                恢复账号
+              </AdminButton>
+              <AdminButton v-else-if="isSuperAdmin" type="button" role="menuitem" class="row-menu-item danger" @click="openDisposal(u)">
                 账号处置
-              </button>
-              <button v-if="isSuperAdmin && u.status === 'active'" type="button" role="menuitem" class="row-menu-item" @click="toggleAdmin(u)">设为管理员</button>
+              </AdminButton>
+              <AdminButton v-if="isSuperAdmin && u.status === 'active'" type="button" role="menuitem" class="row-menu-item" @click="toggleAdmin(u)">设为管理员</AdminButton>
             </template>
             <template v-else-if="u.role === 'admin' && isSuperAdmin && u.id !== currentUserId">
-              <button type="button" role="menuitem" class="row-menu-item danger" @click="toggleAdmin(u)">撤销管理员</button>
+              <AdminButton type="button" role="menuitem" class="row-menu-item danger" @click="toggleAdmin(u)">撤销管理员</AdminButton>
             </template>
           </AdminRowMenu>
           <span v-else-if="u.id === currentUserId" class="muted">当前账号</span>
@@ -167,9 +176,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 个用户</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -209,6 +218,10 @@
                 <span class="k">注销截止</span>
                 <span class="v plain mono" style="color: var(--ad-danger)">{{ formatFull(detail.user.phone_deadline) }}</span>
               </div>
+              <div v-if="detail.user.deactivated_at" class="kv">
+                <span class="k">注销时间</span>
+                <span class="v plain mono">{{ formatFull(detail.user.deactivated_at) }}</span>
+              </div>
               <div v-if="detail.user.deactivated_reason" class="kv">
                 <span class="k">注销原因</span>
                 <span class="v plain">{{ detail.user.deactivated_reason }}</span>
@@ -221,7 +234,7 @@
               <div class="kv"><span class="k">注册时间</span><span class="v plain mono">{{ formatFull(detail.user.created_at) }}</span></div>
             </div>
 
-            <div v-if="detail.user.role === 'user'" class="drawer-sec">
+            <div v-if="detail.user.role === 'user' && detail.user.status !== 'deactivated'" class="drawer-sec">
               <h3>当前限制</h3>
               <div class="kv">
                 <span class="k">封禁</span>
@@ -238,7 +251,7 @@
                 <span class="v plain">{{ restrictionText(detail.user.publish_ban_until, detail.user.publish_ban_reason) }}</span>
               </div>
               <div v-if="isSuperAdmin" class="restriction-actions">
-                <button type="button" class="btn-ghost" @click="openDisposal(detail.user)">调整账号处置</button>
+                <AdminButton type="button" class="btn-ghost" @click="openDisposal(detail.user)">调整账号处置</AdminButton>
               </div>
             </div>
           </div>
@@ -272,7 +285,7 @@
                 <div v-for="r in detail.recentReviews" :key="'r' + r.id" class="mini-item">
                   <span class="t">{{ r.content || '（无文字）' }}</span>
                   <span class="stars" aria-hidden="true">
-                    <span v-for="i in 5" :key="i" :class="{ off: i > r.rating }">★</span>
+                    <IslandIcon v-for="i in 5" :key="i" name="Star" :size="14" :class="{ off: i > r.rating }" />
                   </span>
                 </div>
                 <div v-if="!detail.recentReviews.length" class="muted">暂无评价</div>
@@ -285,12 +298,12 @@
                 <div class="kv"><span class="k">当前等级</span><span class="v">{{ userTrust.trust_level_label }}</span></div>
                 <div class="kv"><span class="k">超期未履行</span><span class="v mono">{{ userTrust.overdue_losses }} 次</span></div>
                 <div class="trust-adjust">
-                  <select v-model="trustForm.to_level" class="filter-select" aria-label="调整为">
+                  <AdminSelect v-model="trustForm.to_level" class="filter-select" aria-label="调整为">
                     <option value="normal">信用正常</option>
                     <option value="warned">信用提醒</option>
                     <option value="restricted">交易受限</option>
                     <option value="dishonest">失信公示</option>
-                  </select>
+                  </AdminSelect>
                   <textarea
                     v-model="trustForm.reason"
                     rows="2"
@@ -298,19 +311,19 @@
                     class="trust-reason"
                     placeholder="调整理由（必填，5-500 字，用户可见并留审计）"
                   ></textarea>
-                  <button
+                  <AdminButton
                     type="button"
                     class="btn-primary"
                     :disabled="trustForm.reason.trim().length < 5 || trustForm.to_level === userTrust.trust_level || trustSaving"
                     @click="adjustTrust"
                   >
                     {{ trustSaving ? '调整中…' : '调整等级' }}
-                  </button>
+                  </AdminButton>
                 </div>
                 <div class="mini-list trust-events">
                   <div v-for="e in userTrust.events.slice(0, 5)" :key="'t' + e.id" class="mini-item trust-event">
                     <span class="t">
-                      {{ e.event_label }}：{{ e.from_label }} → {{ e.to_label }}
+                      {{ e.event_label }}：<span class="name-arrow">{{ e.from_label }}<IslandIcon name="ArrowRight" :size="11" aria-hidden="true" />{{ e.to_label }}</span>
                       <template v-if="e.reason"> · {{ e.reason }}</template>
                     </span>
                     <span class="muted mono">{{ formatFull(e.created_at) }}</span>
@@ -327,7 +340,7 @@
       <template v-if="detail" #footer>
         <span class="muted">用户 ID #{{ detail.user.id }}</span>
         <div class="modal-foot-actions">
-          <button
+          <AdminButton
             v-if="detail.user.id !== currentUserId && (isSuperAdmin || detail.user.role !== 'super_admin')"
             type="button"
             class="btn-ghost"
@@ -336,24 +349,32 @@
             @click="handleResetAvatar(detail.user)"
           >
             {{ isPresetAvatar(detail.user) ? '头像已是预设' : '重置违规头像' }}
-          </button>
-          <button
+          </AdminButton>
+          <AdminButton
             v-if="detail.user.id !== currentUserId && (isSuperAdmin || detail.user.role !== 'super_admin')"
             type="button"
             class="btn-ghost"
             @click="handleResetPassword(detail.user)"
           >
             重置为默认密码
-          </button>
-          <button
-            v-if="detail.user.id !== currentUserId"
+          </AdminButton>
+          <AdminButton
+            v-if="detail.user.role === 'user' && detail.user.status === 'deactivated'"
             type="button"
             class="btn-primary"
+            @click="restoreUser(detail.user)"
+          >
+            恢复账号
+          </AdminButton>
+          <AdminButton
+            v-if="detail.user.id !== currentUserId"
+            type="button"
+            class="btn-ghost"
             @click="openNotifyModal(detail.user)"
           >
             发送系统消息
-          </button>
-          <button type="button" class="btn-ghost" @click="detail = null">关闭</button>
+          </AdminButton>
+          <AdminButton type="button" class="btn-ghost" @click="detail = null">关闭</AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -368,26 +389,26 @@
       <form v-if="disposalTarget" id="disposal-form" class="notify-form" @submit.prevent="submitDisposal">
         <label class="f-label">
           <span>处置类型</span>
-          <select v-model="disposalForm.type" class="filter-select full-w">
+          <AdminSelect v-model="disposalForm.type" class="filter-select full-w">
             <option value="ban">封号（禁止登录）</option>
             <option value="mute">禁言（仅限制私信）</option>
             <option value="publish">禁止发布（限制新建/编辑商品）</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="f-label">
           <span>限制时长</span>
-          <select v-model="disposalForm.duration" class="filter-select full-w">
+          <AdminSelect v-model="disposalForm.duration" class="filter-select full-w">
             <option value="1">1 小时</option>
             <option value="24">24 小时</option>
             <option value="168">7 天</option>
             <option value="720">30 天</option>
             <option value="0">永久</option>
             <option value="custom">自定义小时数</option>
-          </select>
+          </AdminSelect>
         </label>
         <label v-if="disposalForm.duration === 'custom'" class="f-label">
           <span>自定义时长（小时，1-8760）</span>
-          <input v-model="disposalForm.customHours" type="number" min="1" max="8760" class="ad-input" />
+          <AdminInput v-model="disposalForm.customHours" type="number" min="1" max="8760" class="ad-input" />
         </label>
         <label class="f-label">
           <span>处理原因（必填，4-200 字）</span>
@@ -405,31 +426,31 @@
       </form>
 
       <template #footer>
-        <button
+        <AdminButton
           v-if="disposalTarget?.status === 'banned'"
           type="button"
           class="btn-ghost"
           :disabled="disposalSaving"
           @click="liftDisposal('ban')"
-        >解除封禁</button>
-        <button
+        >解除封禁</AdminButton>
+        <AdminButton
           v-if="hasMute(disposalTarget)"
           type="button"
           class="btn-ghost"
           :disabled="disposalSaving"
           @click="liftDisposal('mute')"
-        >解除禁言</button>
-        <button
+        >解除禁言</AdminButton>
+        <AdminButton
           v-if="hasPublishBan(disposalTarget)"
           type="button"
           class="btn-ghost"
           :disabled="disposalSaving"
           @click="liftDisposal('publish')"
-        >解除发布限制</button>
-        <button type="button" class="btn-ghost" @click="disposalTarget = null">取消</button>
-        <button type="submit" form="disposal-form" class="btn-primary" :disabled="disposalSaving || disposalForm.reason.trim().length < 4">
+        >解除发布限制</AdminButton>
+        <AdminButton type="button" class="btn-ghost" @click="disposalTarget = null">取消</AdminButton>
+        <AdminButton type="submit" form="disposal-form" class="btn-primary" :disabled="disposalSaving || disposalForm.reason.trim().length < 4">
           {{ disposalSaving ? '处理中…' : '执行处置' }}
-        </button>
+        </AdminButton>
       </template>
     </AdminDrawer>
 
@@ -441,7 +462,7 @@
       @close="notifyTarget = null"
     >
       <div class="preset-bar" role="group" aria-label="快捷问题">
-        <button
+        <AdminButton
           v-for="tpl in USER_ISSUE_TEMPLATES"
           :key="tpl.label"
           type="button"
@@ -449,23 +470,23 @@
           @click="applyUserIssue(tpl)"
         >
           {{ tpl.label }}
-        </button>
+        </AdminButton>
       </div>
 
       <form id="user-notify-form" class="notify-form" @submit.prevent="submitUserNotify">
         <label class="f-label">
           <span>通知分类</span>
-          <select v-model="notifyForm.category" class="filter-select full-w">
+          <AdminSelect v-model="notifyForm.category" class="filter-select full-w">
             <option value="profile_issue">昵称/头像整改</option>
             <option value="phone_reminder">手机号绑定催办</option>
             <option value="account_security">账号安全警告</option>
             <option value="review_issue">评价违规提醒</option>
             <option value="general">其他系统通知</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="f-label">
           <span>标题</span>
-          <input v-model="notifyForm.title" type="text" class="ad-input" maxlength="120" required />
+          <AdminInput v-model="notifyForm.title" type="text" class="ad-input" maxlength="120" required />
         </label>
         <label class="f-label">
           <span>正文内容</span>
@@ -476,17 +497,17 @@
         </div>
         <div v-else class="email-opt-box">
           <label class="check-label">
-            <input v-model="notifyForm.sendEmail" type="checkbox" />
+            <AdminCheckbox v-model="notifyForm.sendEmail" />
             <span>同步发送邮件至注册邮箱（{{ notifyTarget?.email || '未设置' }}）</span>
           </label>
         </div>
       </form>
 
       <template #footer>
-        <button type="button" class="btn-ghost" @click="notifyTarget = null">取消</button>
-        <button type="submit" form="user-notify-form" class="btn-primary" :disabled="notifying">
+        <AdminButton type="button" class="btn-ghost" @click="notifyTarget = null">取消</AdminButton>
+        <AdminButton type="submit" form="user-notify-form" class="btn-primary" :disabled="notifying">
           {{ notifying ? '发送中...' : '发送系统消息' }}
-        </button>
+        </AdminButton>
       </template>
     </AdminDrawer>
 
@@ -500,40 +521,39 @@
       <form id="user-form" class="notify-form" @submit.prevent="submitForm">
         <label class="f-label">
           <span>用户名 <em class="req">*</em></span>
-          <input v-model="userForm.username" type="text" class="ad-input full-w" minlength="2" maxlength="50" required placeholder="2-50 个字符" />
+          <AdminInput v-model="userForm.username" type="text" class="ad-input full-w" minlength="2" maxlength="50" required placeholder="2-50 个字符" />
         </label>
         <label class="f-label">
           <span>邮箱 <em class="req">*</em></span>
-          <input v-model="userForm.email" type="email" class="ad-input full-w" maxlength="100" required placeholder="用于登录与账号通知" />
+          <AdminInput v-model="userForm.email" type="email" class="ad-input full-w" maxlength="100" required placeholder="用于登录与账号通知" />
         </label>
         <label class="f-label">
           <span>手机号</span>
-          <input v-model="userForm.phone" type="tel" class="ad-input full-w" maxlength="11" placeholder="选填，11 位真实手机号" />
+          <AdminInput v-model="userForm.phone" type="tel" class="ad-input full-w" maxlength="11" placeholder="选填，11 位真实手机号" />
         </label>
         <label class="f-label">
           <span>角色</span>
-          <select v-model="userForm.role" class="filter-select full-w">
+          <AdminSelect v-model="userForm.role" class="filter-select full-w">
             <option value="user">普通用户</option>
             <option value="admin">管理员</option>
-            <option value="moderator">版主</option>
-          </select>
+          </AdminSelect>
         </label>
         <label v-if="!editingId" class="f-label">
           <span>初始密码 <em class="req">*</em></span>
-          <input v-model="userForm.password" type="text" class="ad-input full-w" minlength="8" maxlength="64" required placeholder="至少 8 位" />
+          <AdminInput v-model="userForm.password" type="text" class="ad-input full-w" minlength="8" maxlength="64" required placeholder="至少 8 位" />
         </label>
         <label v-else class="f-label">
           <span>重置密码</span>
-          <input v-model="userForm.password" type="text" class="ad-input full-w" maxlength="64" placeholder="留空表示不修改密码" />
+          <AdminInput v-model="userForm.password" type="text" class="ad-input full-w" maxlength="64" placeholder="留空表示不修改密码" />
         </label>
         <p class="form-hint">超级管理员身份不可由此变更；删除用户将级联移除其商品、订单与消息，操作全程留审计日志。</p>
       </form>
 
       <template #footer>
-        <button type="button" class="btn-ghost" @click="formOpen = false">取消</button>
-        <button type="submit" form="user-form" class="btn-primary" :disabled="formSaving">
+        <AdminButton type="button" class="btn-ghost" @click="formOpen = false">取消</AdminButton>
+        <AdminButton type="submit" form="user-form" class="btn-primary" :disabled="formSaving">
           {{ formSaving ? '保存中...' : (editingId ? '保存修改' : '创建用户') }}
-        </button>
+        </AdminButton>
       </template>
     </AdminDrawer>
   </section>
@@ -566,6 +586,11 @@ import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
 import AdminRowMenu from './AdminRowMenu.vue'
 import { useUserStore } from '@/stores/user'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminCheckbox from '@/components/admin/AdminCheckbox.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
+import IslandIcon from '@/components/island/IslandIcon.vue'
 
 const items = ref([])
 const total = ref(0)
@@ -648,7 +673,7 @@ const hasRowActions = (u) => {
 const roleLabel = (role) => role === 'super_admin' ? '超级管理员' : role === 'admin' ? '管理员' : role === 'moderator' ? '版主' : '用户'
 // 后端注册即分配 preset-1~8，已是预设头像时「重置违规头像」没有任何效果
 const isPresetAvatar = (u) => /(^|\/)preset-\d+\.(jpe?g|png|webp)$/i.test(String(u?.avatar || ''))
-const roleDot = (role) => role === 'super_admin' || role === 'admin' ? 'dot--red' : 'dot--gray'
+const roleDot = (role) => (role === 'super_admin' || role === 'admin' ? 'dot--accent' : role === 'moderator' ? 'dot--amber' : 'dot--gray')
 
 const statusLabel = (s) => (s === 'banned' ? '已封禁' : s === 'deactivated' ? '已注销' : '正常')
 const statusDot = (s) => (s === 'banned' ? 'dot--red' : s === 'deactivated' ? 'dot--gray' : 'dot--green')
@@ -726,7 +751,8 @@ const openForm = (u = null) => {
     username: u?.username || '',
     email: u?.email || '',
     phone: u?.phone || '',
-    role: u?.role === 'super_admin' ? 'user' : (u?.role || 'user'),
+    // 版主（moderator）角色已下线：后端不给它任何后台权限，历史遗留数据编辑时按普通用户落库
+    role: u?.role === 'admin' ? 'admin' : 'user',
     password: '',
     status: u?.status || 'active'
   })
@@ -911,9 +937,41 @@ const submitUserNotify = async () => {
   }
 }
 
+/* 已注销恢复：后端 PATCH /users/:id/status=active，会补发登录邮件、重算手机号宽限期并写操作日志 */
+const restoreUser = async (u) => {
+  if (!u || !isSuperAdmin.value) return
+  const ok = await showConfirm({
+    title: `恢复账号 · ${u.username}`,
+    message: `将把「${u.username}」从「已注销」恢复为正常账号：可立即登录，未绑定手机号会重新获得宽限期；注销时被一起下架的在售商品会随账号一并重新上架，管理员手动下架或违规隐藏的商品不受影响。确定恢复？`,
+    type: 'warning',
+    confirmText: '确认恢复',
+    cancelText: '取消'
+  })
+  if (!ok) return
+  try {
+    const res = await setUserStatus(u.id, 'active', '管理员核实后恢复注销账号', null)
+    const restored = Number(res?.restoredProducts || 0)
+    notifyEmailToast(
+      res,
+      restored > 0
+        ? `已恢复「${u.username}」的账号，并连带恢复 ${restored} 件在售商品`
+        : `已恢复「${u.username}」的账号`
+    )
+    disposalTarget.value = null
+    await refreshAfterDisposal(u.id)
+  } catch (error) {
+    toast.error(error?.response?.data?.error || '恢复账号失败')
+  }
+}
+
 const openDisposal = (u) => {
   if (!isSuperAdmin.value) {
     toast.warning('仅超级管理员可以处置用户')
+    return
+  }
+  // 已注销账号走「恢复账号」，处置会把 deactivated 覆盖成 banned 并清掉注销原因
+  if (u?.status === 'deactivated') {
+    toast.warning('该账号已注销，请先恢复账号再处置')
     return
   }
   disposalTarget.value = u

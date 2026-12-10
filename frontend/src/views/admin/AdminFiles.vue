@@ -8,14 +8,14 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>文件类型</span>
-          <select v-model="typeFilter" class="filter-select" aria-label="类型筛选" @change="reload(1)">
+          <AdminSelect v-model="typeFilter" class="filter-select" aria-label="类型筛选" @change="reload(1)">
             <option value="all">全部类型</option>
             <option v-for="t in typeStats" :key="t.type" :value="t.type">
               {{ typeLabel(t.type) }}（{{ t.count }}）
             </option>
-          </select>
+          </AdminSelect>
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
@@ -55,7 +55,7 @@
               <div class="op-cell">
                 <a :href="fileUrl(f)" target="_blank" rel="noopener" class="op-btn op-link">查看</a>
                 <AdminRowMenu>
-                  <button type="button" role="menuitem" class="row-menu-item danger" @click="remove(f)">删除</button>
+                  <AdminButton type="button" role="menuitem" class="row-menu-item danger" @click="remove(f)">删除</AdminButton>
                 </AdminRowMenu>
               </div>
             </td>
@@ -70,9 +70,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 个文件</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
   </section>
@@ -84,6 +84,8 @@ import { listFiles, deleteFile } from '@/api/admin'
 import { showConfirm } from '@/utils/dialog'
 import AdminRowMenu from './AdminRowMenu.vue'
 import AdminTableBar from './AdminTableBar.vue'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const items = ref([])
 const total = ref(0)

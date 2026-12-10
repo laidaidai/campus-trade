@@ -46,7 +46,8 @@ export const uploadSingleImage = async (req: Request, res: Response): Promise<vo
     const fileHash = await calculateFileHash(uploadedFilePath);
     
     // 检查是否已存在相同文件
-    const existingFile = findExistingFile(fileHash, uploadType);
+    // 传入大小，findExistingFile 只对同尺寸文件做内容比对，省掉不必要的哈希计算
+    const existingFile = findExistingFile(fileHash, uploadType, req.file.size, req.file.filename);
     
     let finalFilename = req.file.filename;
     let imageUrl = `/uploads/${uploadType}/${finalFilename}`;
@@ -125,7 +126,7 @@ export const uploadMultipleImages = async (req: Request, res: Response): Promise
       const fileHash = await calculateFileHash(uploadedFilePath);
       
       // 检查是否已存在相同文件
-      const existingFile = findExistingFile(fileHash, uploadType);
+      const existingFile = findExistingFile(fileHash, uploadType, file.size, file.filename);
       
       let finalFilename = file.filename;
       let imageUrl = `/uploads/${uploadType}/${finalFilename}`;

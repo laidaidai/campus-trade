@@ -107,6 +107,30 @@ export const ensureSchema = async (): Promise<void> => {
   await addColumnIfMissing('users', 'publish_ban_until', 'publish_ban_until DATETIME NULL');
   await addColumnIfMissing('users', 'publish_ban_reason', 'publish_ban_reason VARCHAR(255) NULL');
 
+  // 类目停用：停用后不再出现在发布页与前台分类筛选，历史商品仍保留类目字符串
+  await addColumnIfMissing('categories', 'is_active', 'is_active TINYINT(1) NOT NULL DEFAULT 1');
+
+  // 商品违规隐藏：与交易态解耦，sold/reserved 也能对外隐藏，不影响订单与纠纷凭证
+  await addColumnIfMissing('products', 'admin_hidden', 'admin_hidden TINYINT(1) NOT NULL DEFAULT 0');
+  await addColumnIfMissing('products', 'admin_hidden_reason', 'admin_hidden_reason VARCHAR(255) NULL');
+
+  // 账号注销连带下架：只标记「因卖家注销被下架」的商品，恢复账号时据此原样复原
+  // 管理员手动下架 / 违规隐藏不会置这一位，避免恢复账号把违规处置一并抹掉
+  await addColumnIfMissing(
+    'products',
+    'removed_by_deactivation',
+    'removed_by_deactivation TINYINT(1) NOT NULL DEFAULT 0'
+  );
+
+  // 历史数据回填：当前仍处于注销状态的账号，名下「已下架」商品视为注销连带下架，
+  // 让这些账号恢复时能一并复原商品（管理员手动下架只对存活账号生效，不会误标）
+  await pool.query(
+    `UPDATE products p
+       JOIN users u ON p.seller_id = u.id
+        SET p.removed_by_deactivation = 1
+      WHERE u.status = 'deactivated' AND p.status = 'removed' AND p.removed_by_deactivation = 0`
+  );
+
   await addIndexIfMissing('users', 'idx_users_phone', 'phone');
   await addIndexIfMissing('users', 'idx_users_norm_email', 'normalized_email');
   await addIndexIfMissing('users', 'idx_users_reg_ip', 'register_ip');

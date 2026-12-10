@@ -6,7 +6,7 @@ import * as MessageModel from '../models/messageModel';
 import * as SystemNotificationModel from '../models/systemNotificationModel';
 import { UserModel } from '../models/userModel';
 import pool from './database';
-import { MSG } from '../utils/messages';
+import { MSG, isChatImagePath } from '../utils/messages';
 
 // 验证JWT密钥环境变量
 if (!process.env.JWT_SECRET) {
@@ -195,6 +195,12 @@ export const initializeSocket = (httpServer: HTTPServer) => {
             socket.emit('message_error', { error: '订单数据与当前商品不匹配' });
             return;
           }
+        }
+
+        // 图片消息只接受站内上传目录的相对路径
+        if (type === 'image' && !isChatImagePath(content)) {
+          socket.emit('message_error', { error: '图片消息地址不合法' });
+          return;
         }
 
         // 保存消息到数据库

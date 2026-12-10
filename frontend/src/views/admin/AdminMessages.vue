@@ -1,8 +1,19 @@
 <template>
   <section class="page-enter">
     <header class="page-head">
-      <div class="title-with-lock">
-        <h1>消息监管</h1>
+      <div><h1>消息监管</h1></div>
+      <form class="head-tools is-filter" @submit.prevent="reload(1)">
+        <label class="filter-field is-grow">
+          <span>关键词</span>
+          <AdminInput
+            v-model="search"
+            type="search"
+            class="search-input"
+            placeholder="商品 / 用户"
+            aria-label="搜索会话"
+          />
+        </label>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
         <span
           class="readonly-lock"
           role="img"
@@ -13,20 +24,8 @@
             <rect x="4" y="10" width="16" height="11" rx="2"></rect>
             <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
           </svg>
+          <em>只读</em>
         </span>
-      </div>
-      <form class="head-tools is-filter" @submit.prevent="reload(1)">
-        <label class="filter-field is-grow">
-          <span>关键词</span>
-          <input
-            v-model="search"
-            type="search"
-            class="search-input"
-            placeholder="商品 / 用户"
-            aria-label="搜索会话"
-          />
-        </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
       </form>
     </header>
 
@@ -71,7 +70,7 @@
             <td class="mono">{{ c.buyer_unread_count }} / {{ c.seller_unread_count }}</td>
             <td class="muted">{{ formatDate(c.last_message_time || c.created_at) }}</td>
             <td>
-              <button type="button" class="op-btn" @click="openThread(c)">查看消息</button>
+              <AdminButton type="button" class="op-btn" @click="openThread(c)">查看消息</AdminButton>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -84,9 +83,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 个会话</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -137,7 +136,7 @@
 
                 <div v-if="m.type === 'text'" class="bubble bubble-text">{{ m.content }}</div>
 
-                <button
+                <AdminButton
                   v-else-if="m.type === 'image' && imageUrlOf(m)"
                   type="button"
                   class="bubble-img"
@@ -145,7 +144,7 @@
                   @click="previewUrl = imageUrlOf(m)"
                 >
                   <img :src="imageUrlOf(m)" alt="聊天图片" />
-                </button>
+                </AdminButton>
 
                 <div v-else-if="m.type === 'order' && orderOf(m)" class="order-card" :class="`status-${orderOf(m).status}`">
                   <div class="order-card-head">
@@ -186,19 +185,19 @@
 
         <div v-if="previewUrl" class="msg-preview" role="dialog" aria-label="图片预览" @click.self="previewUrl = ''">
           <img :src="previewUrl" alt="聊天图片预览" />
-          <button type="button" class="msg-preview-close" aria-label="关闭预览" @click="previewUrl = ''">
+          <AdminButton type="button" class="msg-preview-close" aria-label="关闭预览" @click="previewUrl = ''">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
-          </button>
+          </AdminButton>
         </div>
       </template>
 
       <template v-if="thread" #footer>
         <span class="muted">共 {{ messages.length }} 条私信记录 · 只读监管</span>
         <div class="modal-foot-actions">
-          <button type="button" class="btn-ghost" @click="thread = null">关闭</button>
+          <AdminButton type="button" class="btn-ghost" @click="thread = null">关闭</AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -212,6 +211,8 @@ import { getImageUrl } from '@/config'
 import { formatPrice } from '@/utils/price'
 import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
 
 const BURST_GAP = 5 * 60 * 1000
 
@@ -407,21 +408,24 @@ onBeforeUnmount(() => window.removeEventListener('admin:refresh', onRefresh))
 </script>
 
 <style scoped>
-.title-with-lock {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
 .readonly-lock {
-  display: inline-grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
   background: var(--ad-surface-2);
   color: var(--ad-muted);
   cursor: help;
+}
+
+.readonly-lock em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .readonly-lock svg {

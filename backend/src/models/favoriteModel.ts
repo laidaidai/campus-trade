@@ -53,7 +53,7 @@ export const getUserFavorites = async (userId: number): Promise<any[]> => {
     JOIN products p ON f.product_id = p.id
     LEFT JOIN users u ON p.seller_id = u.id
     LEFT JOIN favorites f2 ON p.id = f2.product_id
-    WHERE f.user_id = ? AND p.status != 'removed'
+    WHERE f.user_id = ? AND p.status != 'removed' AND p.admin_hidden = 0
     GROUP BY p.id, f.created_at
     ORDER BY f.created_at DESC
     `,

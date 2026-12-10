@@ -8,14 +8,14 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>评分区间</span>
-          <select v-model="ratingFilter" class="filter-select" aria-label="评分筛选" @change="reload(1)">
+          <AdminSelect v-model="ratingFilter" class="filter-select" aria-label="评分筛选" @change="reload(1)">
             <option value="all">全部评分</option>
             <option v-for="n in 5" :key="n" :value="String(n)">{{ n }} 星</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field is-grow">
           <span>关键词</span>
-          <input
+          <AdminInput
             v-model="search"
             type="search"
             class="search-input"
@@ -23,15 +23,16 @@
             aria-label="搜索评价"
           />
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
     <!-- 评分分布 -->
     <div v-if="summary" class="summary-band">
       <div class="summary-score">
-        <b>{{ summary.avg || '—' }}</b>
-        <span>平均评分 · 共 {{ summary.total }} 条</span>
+        <b v-if="summary.avg" class="score-num">{{ summary.avg }}</b>
+        <b v-else class="score-na">暂无评分</b>
+        <span>{{ summary.avg ? '平均评分' : '尚无评价' }} · 共 {{ summary.total }} 条</span>
       </div>
       <div class="summary-bars">
         <div v-for="n in [5, 4, 3, 2, 1]" :key="n" class="dist-row">
@@ -53,7 +54,7 @@
             <th>商品</th>
             <th>评分</th>
             <th>内容</th>
-            <th>评价人 → 被评人</th>
+            <th><span class="th-arrow">评价人<IslandIcon name="ArrowRight" :size="12" aria-hidden="true" />被评人</span></th>
             <th>时间</th>
             <th>操作</th>
           </tr>
@@ -68,18 +69,18 @@
             </td>
             <td>
               <span class="stars" aria-hidden="true">
-                <span v-for="i in 5" :key="i" :class="{ off: i > r.rating }">★</span>
+                <IslandIcon v-for="i in 5" :key="i" name="Star" :size="14" :class="{ off: i > r.rating }" />
               </span>
             </td>
             <td class="review-content" :title="r.content">{{ r.content || '—' }}</td>
-            <td class="muted">{{ r.reviewer_name }} → {{ r.reviewee_name }}</td>
+            <td class="muted"><span class="name-arrow">{{ r.reviewer_name }}<IslandIcon name="ArrowRight" :size="12" aria-hidden="true" />{{ r.reviewee_name }}</span></td>
             <td class="muted">{{ formatDate(r.created_at) }}</td>
             <td>
               <div class="op-cell">
-                <button type="button" class="op-btn" @click="detail = r">详情</button>
+                <AdminButton type="button" class="op-btn" @click="detail = r">详情</AdminButton>
                 <AdminRowMenu>
-                  <button type="button" role="menuitem" class="row-menu-item" @click="warn(r)">提醒评价人</button>
-                  <button type="button" role="menuitem" class="row-menu-item danger" @click="remove(r)">删除评价</button>
+                  <AdminButton type="button" role="menuitem" class="row-menu-item" @click="warn(r)">提醒评价人</AdminButton>
+                  <AdminButton type="button" role="menuitem" class="row-menu-item danger" @click="remove(r)">删除评价</AdminButton>
                 </AdminRowMenu>
               </div>
             </td>
@@ -94,9 +95,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 条评价</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -109,7 +110,7 @@
     >
       <template v-if="detail" #header-badge>
         <span class="stars detail-stars" :aria-label="`${detail.rating} 星`">
-          <span v-for="i in 5" :key="i" :class="{ off: i > detail.rating }">★</span>
+          <IslandIcon v-for="i in 5" :key="i" name="Star" :size="14" :class="{ off: i > detail.rating }" />
         </span>
       </template>
 
@@ -117,7 +118,7 @@
         <blockquote class="review-quote">
           <p>{{ detail.content || '（无文字内容，仅评分）' }}</p>
           <footer>
-            <span>{{ detail.reviewer_name }} → {{ detail.reviewee_name }}</span>
+            <span class="name-arrow">{{ detail.reviewer_name }}<IslandIcon name="ArrowRight" :size="12" aria-hidden="true" />{{ detail.reviewee_name }}</span>
             <time class="mono">{{ formatFull(detail.created_at) }}</time>
           </footer>
         </blockquote>
@@ -140,7 +141,7 @@
       <template v-if="detail" #footer>
         <span class="muted">评价 ID #{{ detail.id }}</span>
         <div class="modal-foot-actions">
-          <button type="button" class="btn-ghost" @click="detail = null">关闭</button>
+          <AdminButton type="button" class="btn-ghost" @click="detail = null">关闭</AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -155,6 +156,10 @@ import toast from '@/utils/toast'
 import AdminRowMenu from './AdminRowMenu.vue'
 import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
+import IslandIcon from '@/components/island/IslandIcon.vue'
 
 const items = ref([])
 const total = ref(0)

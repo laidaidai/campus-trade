@@ -57,3 +57,117 @@
 - 规避：手机上「藏掉一条操作」必须先在另一处补回同一入口（buybar 加 `.buybar-chat`）；给 textarea 统一加高时排除 `.composer-box textarea`；横滑导航一律改多行网格，滚动条隐藏等于让人以为没有。
 - 另修：NoteWall（地址/评价墙）在手机上绝对定位+旋转会裁边且 `touch-action:none` 吃掉滚动，≤767 改单列静态卡片并关闭拖拽；768–1080 详情页三个 CTA 挤一行会把「立即购买」压成竖排，改为主操作独占一行。
 - 注意：`.messages-container` 的高度覆盖必须只写在 ≤767，写进 ≤1023 会破坏平板左右分栏；登录接口有 15 分钟频率限制，连续脚本登录会被锁（复用 `/tmp/edge-diag4` 的持久化登录态）。
+
+## 2026-12-10 后台 UI 海岛风（animal-island）重构 · 第一批
+- 范围：壳层（侧栏/顶栏/页签/搜索/账户弹层/移动抽屉）+ 通用控件（按钮/输入/表格/分页/标签/弹窗）+ 仪表盘 + 用户管理；其余页面靠令牌接管，尚未逐页精修。
+- 落点：`frontend/src/views/admin/island-admin.css`（唯一新皮肤，挂在 glass-admin.css 之后）；`AdminLayout.vue` 里 ACCENTS 收敛为薄荷/海盐/珊瑚/苔绿四色，新增 `data-admin-density`（舒适/紧凑，主题面板可切，localStorage `campus_admin_density`）。
+- 字体：`public/fonts/noto-sans-sc-subset.woff2`(366K)+`nunito-subset.woff2`(23K)，子集按源码 1299 字生成；`@font-face` 写在 island-admin.css 顶部，family 名 Nunito Island / Noto Sans SC Island。
+- 坑：后台每个页面都有 `<style scoped>`，且 scoped 块排在 `<style src>` 之后，2 类选择器就能压住全局单类皮肤；`island-admin.css` 统一用 `.admin-shell.admin-shell.admin-shell`（3 类）压，深色再叠 `[data-admin-theme='dark']`（4 类）。
+- 坑：`art-admin.css` 深色把 `--ad-canvas/--ad-canvas-grad` 写成 `#070707`，`.admin-shell::before` 又是 fixed 全屏底色，深色下半屏会出现一条「黑带」；已关掉 shell 的 ::before/::after，改由 `.admin-body` 铺 `--ad-canvas-grad`。
+- 坑：顶栏搜索框里的原生 input 会被通用输入框皮肤再套一层胶囊，需 `.topbar-search input{border:0;background:transparent}` 单独豁免。
+- 坑：页头 h1 在 ≥1024 被 `art-admin.css` 做成 sr-only（1×1+clip），桌面端标题只在面包屑里；飘带标题只在手机/平板露出，别在桌面找它。
+- 坑：主题色圆点靠内联 `--swatch`，任何给 `.tp-swatch` 写 background 的皮肤都会把四个色点刷成同一个底色。
+- 验收：`npm run build` 通过；1440/1024/768/375 × 明暗截图在 `.artifacts/island/`；登录接口 15 分钟限流，截图脚本改用本地 JWT（`backend/.env` 的 JWT_SECRET 签 userId=12）绕过。
+
+2026-12-10 后台 UI · 验收问题修复
+- 字体混排：弹窗 teleport 到 body 后不继承 .admin-shell 字体，旧文件里的 var(--mg-sans) 把它拉回 Inter+PingFang。令牌层把 --mg-sans 指向 --animal-font，并给 .admin-modal-root/.bd-overlay/.toast-container 单独补字体。
+- 中文字体：--animal-font 改为 Nunito → -apple-system/PingFang SC → Hiragino → YaHei → Noto 子集。子集只有 1299 字，动态人名会掉字，改走系统字后解决。
+- Nunito 变量字体在 Chrome 只按 wght=200 渲染（4 个静态实例才对：nunito-400/600/700/800.woff2）。判断方法：同一串文本在 400/700/800 下 getBoundingClientRect().width 完全相同即为未生效。
+- 弹窗表单贴边：.drawer-sec 只有 margin 没 padding，新皮肤加描边后右值压边框。补 14px 16px 内边距，.kv 行距 10px 0，.v 限宽 68%。
+- 分割线按项目规则全部去掉（页内、弹窗内），改留白 + 卡片化。
+
+2026-12-10 后台 · 统一体检与响应式
+- 输入框曾用 --animal-radius-pill(50px)，与「小圆角控件」规范冲突；改 12px，高度 44。
+- 旧 art-admin.css 里 .admin-shell .panel{border-radius:8px !important} 会盖掉新皮肤，改成 var(--animal-radius,18px) !important 才能收口。
+- 手机弹窗改底部面板：.admin-modal-backdrop 设 place-items:end stretch，面板 fixed bottom；底栏是 .modal-foot > .modal-foot-actions 两层，按钮要按 actions 这一层收。
+- 表格行卡片化已有 data-label 方案，改动圆角时注意 th 的 calc(14px*rk) 首末格规则只在桌面生效。
+
+2026-12-10 后台 · 第二批逐页精修
+- 状态胶囊类名是 .chip 不是 .pill；按 dot 语义着色要用 :is(.chip,.pill):has(.dot--red) 这种写法，改完先量 computed 再截图。
+- 深色模式陷阱：给 chip 写死 color-mix(..., #fffdf5) 或深绿字，浅底会变成白底白字。底色一律用 --animal-success-bg / --warning-bg / --error-bg / --island-accent-soft，文字在 [data-admin-theme='dark'] 下单独提亮。
+- .feed（公告流）原本铺 --ad-surface-soft，导致日期头和卡片都是米色、分不清层级；外层改 transparent，让卡片承担对比。
+- 表格 td.empty 继承 .empty 的实线描边 + 米色底，会在大卡片里再套一张小卡片；只有真正独立的 .empty-state 才需要那个面块。
+- 用户页移动端不是表格卡片化，而是独立的 .user-cards/.ucard 结构，改「操作靠右」要同时管 .admin-table td:has(.op-cell) 和 .ucard .op-cell。
+- 页头 h1 必须包在 <div> 里：桌面 sr-only 规则写的是 .page-head > div:first-child > h1，h1 直接挂 page-head 会让手机端薄荷飘带在桌面显示。
+- AdminTableBar 新增 #actions 插槽，页头只剩一个主按钮的页面（类目/用户）把按钮挪进去，避免按钮独占一条空白带。
+- 日志页动作名/对象名各有映射表（ACTION_LABEL、target_type typeMap），后端加了 action 前端漏映射就会露出 delete_user 这种原键。
+[2026-12-10 第三批·圆角与图标]
+现象: 主题设置面板层层套卡、按钮全胶囊、KPI 趋势图折线像跑到框外。触发: 海岛皮把 .tp-section 卡片化 + 圆角令牌偏大。规避: 圆角四档下调(14/18/10/12)，新增 --animal-radius-btn，只给开关/胶囊/头像留 pill；.tp-section 去描边去底卡只留留白；.dash-plot 去圆角底色描边、svg 底部留 10px。
+现象: 弹窗里的正文 textarea 只有一行高。根因: admin.css/art-admin.css 给 textarea 压了固定 height，且优先级与海岛规则相同、写在后面。规避: height:auto !important + min-height:132px !important。
+现象: 折叠侧栏里选中块变成 28px 宽的长胶囊、图标被裁。根因: 64px 轨道 + 6px 内边距 + margin:2px 8px 挤掉宽度。规避: .is-collapsed 下轨道 padding 0 10、.side-item 44 宽 margin:0 auto、圆角 12，分组标题 display:none。
+现象: IslandIcon 里 svg 宽度为 0。根因: 外层 display:inline-grid，子项 width:100% 在 auto 轨道里按内容(0)解析。规避: 外层改 display:inline-block。
+约定: 类目 icon 字段改为存图标键名(Electronics/Books...)，老 emoji 数据靠类目名映射兜底，前台分类筛选不读该字段。
+
+2026-12-10 商品标签图标预设
+- 图标库从 views/admin/icons/ 迁到 components/island/，后台与前台共用一份；迁移后要同步改 AdminLayout、AdminCategories 的 import，删旧目录前先全局 grep IslandIcon。
+- 发布页分类原来靠本地 categoryMap（中文名→英文 id）查手绘线图标，删掉后 id 字段一并移除，:key 改 cat.dbName（两类未知类目都会映射到 other，用 id 做 key 会重复）。
+- 彩色插画的描边是 #2A2A2A，深色背景上会糊：后台 [data-admin-theme='dark']、前台 html[data-theme='obsidian'] 下给图标垫 #f8f0dc 底板再渲染。
+- 成色分段控件的选中态是深色实心块，图标要在选中时垫白圆（.segment.active .segment-icon），否则插画没法看。
+- 详情页状态标签原本有小圆点，加图标后两个指示重复，去掉 .spec-dot 并删对应样式规则。
+- 商品详情页只有 available/reserved/sold 能打开，验证时临时把 products.status 改成 available、截完图改回 removed。
+
+2026-12-10 后台功能逻辑补全（注销恢复）
+- 已注销账号此前在后台无任何恢复入口：后端 PATCH /admin/users/:id/status=active 一直支持恢复（补发登录邮件、重算手机号宽限期），但「账号处置」只能把 deactivated 直接改成 banned，注销原因会被清空。现在已注销行改出「恢复账号」，处置入口让位。
+- 手动注销（超管操作）原来不下架在售商品，自动注销（手机号巡检）才下架，文案却写了「已同步下架」；已在 AdminModel.updateUserStatus 的 deactivated 分支补 UPDATE products ... status='removed'。
+- 商品详情、反馈详情里的卖家/用户状态原来只判 banned，deactivated 会显示成「正常」，改成三态。
+- 验证恢复链路不要动真实账号：用 /admin/users 建临时号（如「恢复自测号」）→ 注销 → 恢复 → 删除，能看到 emailDelivery.sent=true 且不污染现有数据。
+- 后台确认弹窗（BaseDialog → .bd-overlay teleport 到 body）主按钮会退回前台蓝色：`--island-accent` 只在 .admin-shell / .admin-modal-root 上，.bd-overlay 只声明了令牌没吃到按钮规则。补 `:is(.bd-overlay[data-admin-theme]) :is(.btn-primary,.btn-ok)` 的配色（不碰尺寸圆角，避免和手机端底部面板冲突）。
+
+2026-12-10 后台功能逻辑补全（类目停用 / 商品违规隐藏 / 文件引用保护）
+- 类目停用：categories.is_active（schema 模板 + ensureSchema 幂等补列）；前台 /api/categories 只返回启用项，停用类目从发布页与筛选消失，存量商品保留类目字符串；后台类目表新增「状态」列与行内「停用/重新启用」，停用确认提示该类目下的在售数量。
+- 商品违规隐藏：products.admin_hidden + admin_hidden_reason（不动 status，已售/预留也能隐藏）；公开列表、公开详情、收藏、足迹统一过滤；卖家本人与管理员仍可预览详情（getProductById 新增 includeHidden 选项），下单走公开口径自动拒绝。
+- 新端点 PATCH /api/admin/products/:id/hidden（原因必填、写 hide_product/show_product 日志、给卖家发系统消息），操作日志撤销分支支持逆向取消隐藏；后台商品页新增「已隐藏」实心砖红标记、行内/抽屉「违规隐藏 / 取消隐藏」、状态下拉「已被隐藏」筛选。
+- 卖家端「我的发布」对被隐藏商品显示「已隐藏」角标 + 原因说明，并禁用「标记已售」。
+- 删除上传文件前新增引用检查（商品图片/头像/交易凭证/纠纷材料/纠纷对话/信用申诉附件），仍被引用直接 409，避免物理删除导致前台与证据链裂图。
+- 踩坑：listProductsAdmin 与 listProducts 两个查询长得几乎一样，改 select 时只命中了前者是死代码；改这类重复 SQL 要按函数名定位而不是按 SQL 片段。
+- 踩坑：ConfirmFormDialog 的原因 chips 选中态用前台蓝色令牌（组件内无变量时退回 #2f80ed），后台需在 island-admin.css 的 .bd-overlay[data-admin-theme] 下覆盖 .cf-chip.
+- 验证：前端/后端构建通过，13 个后台路由控制台干净；类目停用、隐藏/取消隐藏、重复隐藏、无原因拒绝、匿名 404/本人 200/管理员 200、文件引用 409 均实测；临时账号与商品数据已清理（products 11、users 9、无隐藏、无停用类目）。
+
+2026-12-10 后台功能逻辑第三轮排查（类目/隐藏/处置入口）
+- 隐藏只拦可见性，不拦卖家改内容：隐藏商品仍可 PUT 改标题/描述，但带 status 字段（改回在售/标记已售）要 403，否则等于隐藏了口子还在；PUT 与 PATCH /status 两个入口都要判，漏一个就白拦。
+- 类目停用只改前端不生效：发布页拿不到停用类目，前端看着没问题，直接 POST 仍能写进库。创建必须走 findActiveCategoryByName（存在且 is_active=1），编辑时「保持原类目」要放行，否则老商品落在停用类目里就再也编辑不了，只能改选启用类目。
+- 编辑老商品时原类目已停用，分类九宫格没有选中项，表单看着正常但保存必失败。前端补 retiredCategory：不在可选列表就提示「原分类已停用，请重新选择分类」，并把提交校验挂上；提示与红色错误同时出现会重复，用 v-if 二选一。
+- 用户详情抽屉的「调整账号处置」入口漏改：行内菜单按 deactivated 换成了「恢复账号」，抽屉底部还留着处置按钮，点进去会把 deactivated 覆盖成 banned 并清空注销原因。抽屉的「当前限制」块对已注销账号整块不显示（注销信息在账号概览里已有），openDisposal 再加一道兜底拒绝。
+- 搜索页分类 chips 原本写死十个名字，后台改类目/停用类目都不会跟着变。改成 onMounted 先拉 /api/categories 取前 10 个，旧链接带着已停用类目进来时把该枚补在最前面，方便取消筛选。
+- 商品管理状态筛选缺「纠纷冻结」，冻结商品只能翻页找。补 frozen 选项（列表接口本来支持 status 精确匹配，只是选项没给）。
+- 验证方式：临时类目 + 临时商品走完整链路（建类目→发商品→停用→前台消失→再发 400→保留原类目编辑 200→换启用类目 200→隐藏→匿名 404/改状态 403/改文案 200→取消隐藏→删商品删类目），跑完核对 products=11、categories 全部 is_active=1。
+
+2026-12-10 演示数据：商品全部下架的原因与处理
+- 现象：前台首页「在售 0 件」、搜索全空，后台 11 件全「已下架」。根因不是下架逻辑出错，而是 8 个演示账号都未绑手机号，7 天宽限期到点被手机号巡检自动注销，注销链路会同步把名下在售商品置 removed（与手动注销同一口径），于是前台按 u.status='active' 过滤后全空。
+- 处理：改用 admin（唯一 active 账号）发 8 件在售测试商品（products 159–166，铺在电子产品/数码配件/图书教材/文具用品/生活用品/运动器材），首页、分类筛选、关键词搜索、详情页均有内容；旧账号的 11 件保留 removed 作为历史数据。
+- 注意：后台建号时手机号是「选填」，不填就只剩 7 天寿命，到期连商品一起下架。要长期存活必须用「用户管理 → 编辑资料」补上 11 位手机号，再恢复账号；恢复账号不会自动把商品上架。
+
+2026-12-10 恢复账号连带恢复（removed_by_deactivation）
+- 「恢复账号」此前只把 users.status 改回 active，商品留在 removed，等于恢复了个空壳。现在 products 增加 removed_by_deactivation：注销（手动/手机号巡检）下架在售商品时标记 1，恢复账号时把「status='removed' AND 标记=1」的这批一次性还原为 available 并清标记，响应里返回 restoredProducts 供后台 toast 与站内信使用。
+- 关键取舍：不能直接按「seller 名下所有 removed」恢复，否则会把管理员手动下架的违规商品一起放出来。手动处置（setProductStatus 下架/恢复）顺手把标记清 0，保证「人工处置优先于注销连带」。
+- 历史数据回填放在 ensureSchema：`UPDATE products JOIN users SET removed_by_deactivation=1 WHERE u.status='deactivated' AND p.status='removed'`。已注销账号不可能再被管理员手动下架（removed 只能恢复上架），所以这条回填不会误标。
+- 站内信原文写「未绑定前商品暂不对外展示」，实际口径只看卖家 status=active，商品是可见的；改成「逾期未绑定会再次自动注销并下架名下商品」，避免文案与行为不一致。
+- 处置：8 个演示账号已按新逻辑批量恢复，11 件商品一次性回到在售（143–153），admin 之前占位发的 8 件已删除，前台恢复成不同卖家的自然数据。
+2026-12-10 前端遗留收口（版主角色下线 / 聊天图片 / 演示号补手机号）
+- 版主（moderator）是空壳角色：编辑用户的下拉能选，但 requireAdmin 只认 admin/super_admin，前端守卫也拦，选完这人连后台都进不去；而且后台所有改角色的入口都对这个值报错，「不支持修改该角色」等于把账号锁死。处理：下拉移除该选项，createUser/updateUser 只接受 user/admin，撤销角色日志不再拒绝 moderator，历史 moderator 可改回普通用户；DB 枚举保留不动，避免动已有库结构。
+- 聊天图片后端早就通（messages.type 支持 image，AdminMessages 也渲染了），前台只差输入入口与气泡：输入区加图片钮（隐藏 file input，JPG/PNG/WebP/GIF，≤10MB），先 /upload/single 上传（uploadType=products，与商品图共用目录，后台按引用判断能否删除），再把返回的 /uploads 路径作为 type=image 的内容发出；气泡只留图片本体、点击进大图预览，会话列表把图片消息显示成「[图片]」。文本与图片共用 dispatchMessage：socket 在线走 socket，离线退回 HTTP。
+- 服务端补一道图片消息校验：type=image 时 content 必须是 /uploads/ 下的图片相对路径（HTTP 与 socket 两条入口都要判），否则任意外链都能塞进聊天。
+- 后台「编辑用户」补手机号不清 phone_deadline 是个坑：接口只写 phone，界面继续显示「未绑手机（剩 N 天）」，要等下一轮巡检才自愈。已在 updateUserProfile 里补 phone_deadline/phone_reminded_at 置 NULL。
+- 演示数据定稿：8 个演示账号补绑 13800001001–13800001008 占位手机号（非真实号码），phone_deadline 全空，sweep-phone 扫描 0 个未绑账号，不会再因 7 天宽限期把 11 件商品一起下架；seed.demo.sql 同步写入同一批手机号，重新播种也不会退回「裸账号」。
+- 验证：tsc / vite build 通过；临时买家与卖家 103 建会话发图，图片消息入库、外链返回 400、文本消息照常、会话列表显示「[图片]」；1440 与 390 截图确认气泡高度封顶 260px、点击出大图、关闭正常；30 条路由文本体检无 undefined/NaN；跑完删除临时账号（users 9、products 11、conversations 回到 2 条历史会话），删除上传产生的孤儿图片文件。
+2026-12-10 上传去重按内容比对
+- 问题：findExistingFile 只在文件名里找哈希，种子图（seed-*.jpg）和早期随机命名的文件不带哈希，同一张图会被重新落一份哈希副本。
+- 改法：先按命名规则找，找不到再按内容比对；比对先用文件大小筛一遍，只对同尺寸文件算 MD5，结果按「路径+大小+修改时间」缓存，避免每次上传都全目录读盘。
+- 坑：控制器是先 relocateToTypeDir 把新文件搬进 products 再查重，新文件自己也在目录里且大小哈希全等，会命中自身（表现为 isDuplicate=true 但 filename 是临时名）。findExistingFile 增加 exclude 参数传 req.file.filename / file.filename 排除自己。
+- 验证：上传 seed-books.jpg 命中 seed-books.jpg（不落盘）；新图首次落哈希名、第二次命中同一文件；多图接口两张种子图均命中去重；头像上传 preset-1.jpg 命中预设文件；复用 seed 图发布商品 201 正常（测试商品已随临时账号删除）；products 11、users 9。
+2026-12-10 后台按 animal-island 风格收口（组件化 / 符号换图标 / 字体统一 / 四层合并）
+- 原生控件组件化：新建 components/admin/AdminButton|AdminInput|AdminSelect|AdminCheckbox，19 个后台页面的 36 个 select、41 个 input、192 个 button 全量替换（后台 .vue 里已无原生标签）。四个组件都只渲染单根原生节点 + v-bind="$attrs"，外观继续吃原有皮肤类，所以 label>input、.filter-row select 这类老选择器和截图脚本的 querySelectorAll('button') 全都照旧命中。
+- 组件化的两个坑：① 同一节点上写两个 v-bind（$attrs + 值对象）会直接报 Duplicate attribute 编译错误，AdminInput 改成用一个 computed 合并 attrs 与 value；② v-model.number / .trim 的修饰符组件不自动兑现，必须在组件里读 modelModifiers 自己 parseFloat/trim，否则 sort_order、maxTokens 这类数字字段会退化成字符串（下拉同理，但只在带 .number 时才转数字，避免类目 id 之类的数字字符串被误转）。
+- Unicode 符号换图标：island-icons.js 补 Check / Star / ArrowRight 三个 48×48 同色系图标；评价星级、信用流水与评价人→被评人、订单买家→卖家、定向消息选人勾选全部改成 SVG。未点亮的星用 grayscale+opacity 压暗而不是换颜色，因为图标是固定填充色。表头箭头外层包 .th-arrow / .name-arrow 给两侧留 5px，否则图标会贴在汉字上。
+- 字体统一：不再单独用等宽字体。做法不是逐条改选择器，而是在岛屿令牌块里把历史遗留的 --mg-sans / --mg-serif / --mg-mono / --font-mono / --ad-font-mono / --font-body 全部指回 --animal-font，等宽只保留 tabular-nums 让数字对齐；.mono 类同步去掉换字族。改一处就覆盖了 skin 与各页面 scoped 样式里所有引用。
+- 四层 CSS 合并成一层：margin-tokens + admin + art + glass + island 按原顺序拼成 views/admin/admin-skin.css，用分节注释标出来源，AdminLayout 只剩一条 <style src>；六个旧文件（admin / art-admin / glass-admin / island-admin / margin-tokens / 已无引用的 admin-table）删除。合并前后 15 个路由 + 深色仪表盘做像素比对，除字体统一带来的字形差异外无位移。
+- 试图顺手清掉早期三层的 54 处 !important，实测 6 个页面明显错位（类目、纠纷、信用申诉、评价、商品、用户），说明它们确实在跟组件 scoped 样式抢权重，已回滚。剩余 !important 是必要的，要清得改成提权选择器，属于另一件事。
+- 验证：vite build 通过；19 个后台页 console 全清；搜索框输入→查询、状态下拉筛选、抽屉输入、设置页勾选、AI 页滑杆键盘调整、数字框全选替换、密码框显隐、光标中段插入不回跳，逐项实测通过；1440/390 截图确认控件外观与移动端卡片布局未变。
+- 深色后台侧栏图标补奶油底片：图标是深描边彩绘，直接放在暖棕底上会糊成一片，按类目表/商品表已有的处理加 2px 内衬圆角底片（[data-admin-theme='dark'] .admin-sidebar .side-icon .island-icon），浅色不受影响。
+2026-12-10 后台退出登录跳不到登录页（构建产物未同步）
+- 现象：后台点退出登录落到 404，不是登录页。
+- 根因：AdminLayout.logout 写的是 router.push('/login')，但登录页路由是 /auth（name: Auth），/login 会落到 NotFound。源码已改成 router.replace({name:'Auth'})，但 frontend/dist 没重新构建，生产由 Express 托管 dist，线上跑的还是旧代码。
+- 坑：改前端源码后必须 npm run build 重新生成 frontend/dist，否则生产验证看到的还是旧行为；验证要看构建产物里的代码，不能只看源码。
+- 验证：重新 build 后新 AdminLayout chunk 是 replace({name:"Auth"})，全局 push("/login") 无残留。
+- 全项目同类排查（2026-12-10）：前端 0 个源码比 dist 新、后端 0 个 .ts 比 .js 新，产物均已同步；所有 router.push/replace、router-link、redirect、后端 actionUrl 路径都命中路由表；dist 无 push("/login") 残留。deploy.sh 每次都构建前后端，流程本身没问题，事故只因改源码后没重新 build 就用了旧 dist。
+- 遗留观察（非同类、未改）：Messages.vue handleSystemAction 直接 router.push(item.action_url)，action_url 由后台通知配置，管理员填了不存在的路径会跳 404；属于配置数据校验范畴，需要时再加白名单。

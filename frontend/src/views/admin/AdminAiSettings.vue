@@ -11,7 +11,7 @@
       </div>
 
       <div class="head-tools">
-        <button
+        <AdminButton
           type="button"
           class="btn-ghost btn-test"
           :class="{ 'is-shimmer': testing }"
@@ -22,9 +22,9 @@
             <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
           </svg>
           <span>{{ testing ? '测活中…' : '测试连接' }}</span>
-        </button>
+        </AdminButton>
 
-        <button
+        <AdminButton
           type="button"
           class="btn-primary btn-save"
           :disabled="loading || saving"
@@ -32,7 +32,7 @@
         >
           <i v-if="isDirty && !saving" class="dirty-dot" aria-hidden="true" />
           <span>{{ saving ? '保存中…' : '保存生效' }}</span>
-        </button>
+        </AdminButton>
       </div>
     </header>
 
@@ -41,7 +41,7 @@
       <div v-if="banner" class="status-banner" :class="`status-banner--${banner.type}`" role="status">
         <i class="dot" :class="banner.type === 'ok' ? 'dot--green' : 'dot--red'" aria-hidden="true" />
         <span class="banner-text">{{ banner.text }}</span>
-        <button type="button" class="banner-close" aria-label="关闭提示" @click="banner = null">×</button>
+        <AdminButton type="button" class="banner-close" aria-label="关闭提示" @click="banner = null">×</AdminButton>
       </div>
     </transition>
 
@@ -54,7 +54,7 @@
             {{ !form.enabled ? '已关闭' : effectiveHasKey ? '运行中' : '缺密钥' }}
           </span>
         </div>
-        <button
+        <AdminButton
           type="button"
           role="switch"
           class="spring-switch"
@@ -64,7 +64,7 @@
           @click="form.enabled = !form.enabled"
         >
           <span class="spring-thumb" />
-        </button>
+        </AdminButton>
       </div>
 
       <div class="switch-card ad-spot" :class="{ 'is-on': form.enabled && form.chatEnabled, 'is-dim': !form.enabled }">
@@ -72,7 +72,7 @@
           <span class="switch-title">小易对话</span>
           <span class="switch-state">{{ form.enabled && form.chatEnabled ? '前台可见' : '已隐藏' }}</span>
         </div>
-        <button
+        <AdminButton
           type="button"
           role="switch"
           class="spring-switch"
@@ -83,7 +83,7 @@
           @click="form.chatEnabled = !form.chatEnabled"
         >
           <span class="spring-thumb" />
-        </button>
+        </AdminButton>
       </div>
 
       <div class="switch-card ad-spot" :class="{ 'is-on': form.enabled && form.describeEnabled, 'is-dim': !form.enabled }">
@@ -91,7 +91,7 @@
           <span class="switch-title">AI 写文案</span>
           <span class="switch-state">{{ form.enabled && form.describeEnabled ? '发布页可用' : '已隐藏' }}</span>
         </div>
-        <button
+        <AdminButton
           type="button"
           role="switch"
           class="spring-switch"
@@ -102,7 +102,7 @@
           @click="form.describeEnabled = !form.describeEnabled"
         >
           <span class="spring-thumb" />
-        </button>
+        </AdminButton>
       </div>
     </div>
 
@@ -111,7 +111,7 @@
       <div class="board-head">
         <h2>模型接入</h2>
         <div class="preset-group" role="radiogroup" aria-label="服务商预设">
-          <button
+          <AdminButton
             v-for="p in presets"
             :key="p.id"
             type="button"
@@ -122,7 +122,7 @@
             @click="selectPreset(p)"
           >
             {{ p.label }}
-          </button>
+          </AdminButton>
           <span
             v-if="isCustomProvider"
             class="preset-pill active preset-pill--static"
@@ -136,7 +136,7 @@
       <div class="field-grid">
         <div class="field">
           <label for="ai-base-url">接口地址 (Base URL)</label>
-          <input
+          <AdminInput
             id="ai-base-url"
             v-model.trim="form.baseUrl"
             type="url"
@@ -148,7 +148,7 @@
 
         <div class="field">
           <label for="ai-model">模型名称 (Model)</label>
-          <input
+          <AdminInput
             id="ai-model"
             v-model.trim="form.model"
             type="text"
@@ -157,7 +157,7 @@
             autocomplete="off"
           />
           <div v-if="presetModels.length" class="model-chips" role="group" aria-label="推荐模型">
-            <button
+            <AdminButton
               v-for="m in presetModels"
               :key="m"
               type="button"
@@ -165,7 +165,7 @@
               :class="{ active: form.model === m }"
               :aria-pressed="form.model === m"
               @click="form.model = m"
-            >{{ m }}</button>
+            >{{ m }}</AdminButton>
           </div>
         </div>
       </div>
@@ -177,27 +177,27 @@
             <span class="key-source" :class="{ 'is-ok': effectiveHasKey && !form.clearApiKey }">
               {{ keySourceText }}
             </span>
-            <button
+            <AdminButton
               v-if="meta.apiKeySource === 'db' && !form.clearApiKey"
               type="button"
               class="text-action"
               @click="markClearKey"
             >
               清空覆写
-            </button>
-            <button
+            </AdminButton>
+            <AdminButton
               v-else-if="form.clearApiKey"
               type="button"
               class="text-action"
               @click="form.clearApiKey = false"
             >
               取消清空
-            </button>
+            </AdminButton>
           </div>
         </div>
 
         <div class="key-input-wrap">
-          <input
+          <AdminInput
             id="ai-api-key"
             v-model.trim="form.apiKeyInput"
             :type="showKey ? 'text' : 'password'"
@@ -206,7 +206,7 @@
             autocomplete="new-password"
             @input="form.clearApiKey = false"
           />
-          <button
+          <AdminButton
             type="button"
             class="key-eye"
             :aria-label="showKey ? '隐藏密钥' : '显示密钥'"
@@ -220,7 +220,7 @@
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-          </button>
+          </AdminButton>
         </div>
       </div>
 
@@ -231,14 +231,14 @@
           <span class="probe-status">{{ testResult.ok ? '连接正常' : '连接失败' }}</span>
           <span v-if="testResult.latencyMs != null" class="probe-latency mono">{{ testResult.latencyMs }} ms</span>
           <span class="probe-detail">{{ testResult.ok ? ((testResult.reply || 'OK') + (testResult.model && testResult.model !== form.model ? `（上游返回 ${testResult.model}，配置仍为 ${form.model}）` : '')) : testResult.error }}</span>
-          <button type="button" class="banner-close" aria-label="关闭测活结果" @click="testResult = null">×</button>
+          <AdminButton type="button" class="banner-close" aria-label="关闭测活结果" @click="testResult = null">×</AdminButton>
         </div>
       </transition>
     </section>
 
     <!-- 渐进式披露 1：生成参数与工具权限（默认折叠） -->
     <section class="disclosure ad-spot" :class="{ open: openParams }">
-      <button
+      <AdminButton
         type="button"
         class="disclosure-trigger"
         :aria-expanded="openParams"
@@ -253,7 +253,7 @@
         <svg class="disclosure-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </button>
+      </AdminButton>
 
       <div class="disclosure-panel">
         <div class="disclosure-inner">
@@ -262,7 +262,7 @@
               <label for="ai-temp">采样温度 (Temperature)</label>
               <span class="mono temp-readout">{{ Number(form.temperature).toFixed(2) }}</span>
             </div>
-            <input
+            <AdminInput
               id="ai-temp"
               v-model.number="form.temperature"
               type="range"
@@ -276,26 +276,26 @@
           <div class="param-grid">
             <div class="field">
               <label for="ai-max-tokens">最大输出 Token</label>
-              <input id="ai-max-tokens" v-model.number="form.maxTokens" type="number" min="128" max="8192" step="64" class="ai-input mono" />
+              <AdminInput id="ai-max-tokens" v-model.number="form.maxTokens" type="number" min="128" max="8192" step="64" class="ai-input mono" />
             </div>
             <div class="field">
               <label for="ai-tool-rounds">工具轮数上限</label>
-              <input id="ai-tool-rounds" v-model.number="form.maxToolRounds" type="number" min="1" max="8" class="ai-input mono" />
+              <AdminInput id="ai-tool-rounds" v-model.number="form.maxToolRounds" type="number" min="1" max="8" class="ai-input mono" />
             </div>
             <div class="field">
               <label for="ai-timeout">请求超时 (ms)</label>
-              <input id="ai-timeout" v-model.number="form.timeoutMs" type="number" min="5000" max="120000" step="1000" class="ai-input mono" />
+              <AdminInput id="ai-timeout" v-model.number="form.timeoutMs" type="number" min="5000" max="120000" step="1000" class="ai-input mono" />
             </div>
             <div class="field">
               <label for="ai-history">上下文条数</label>
-              <input id="ai-history" v-model.number="form.maxHistoryMessages" type="number" min="2" max="40" class="ai-input mono" />
+              <AdminInput id="ai-history" v-model.number="form.maxHistoryMessages" type="number" min="2" max="40" class="ai-input mono" />
             </div>
           </div>
 
           <div class="tools-row">
             <span class="tools-label">小易可调用工具</span>
             <div class="tool-chips">
-              <button
+              <AdminButton
                 v-for="t in toolsList"
                 :key="t.name"
                 type="button"
@@ -307,7 +307,7 @@
               >
                 <i class="tool-check" aria-hidden="true" />
                 <span>{{ t.label }}</span>
-              </button>
+              </AdminButton>
             </div>
           </div>
         </div>
@@ -316,7 +316,7 @@
 
     <!-- 渐进式披露 2：提示词模板（默认折叠） -->
     <section class="disclosure ad-spot" :class="{ open: openPrompts }">
-      <button
+      <AdminButton
         type="button"
         class="disclosure-trigger"
         :aria-expanded="openPrompts"
@@ -329,7 +329,7 @@
         <svg class="disclosure-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </button>
+      </AdminButton>
 
       <div class="disclosure-panel">
         <div class="disclosure-inner prompt-stack">
@@ -337,22 +337,22 @@
             <div class="field-label-row">
               <label for="ai-sys-prompt">小易系统提示词</label>
               <div class="prompt-actions">
-                <button
+                <AdminButton
                   v-if="!form.systemPrompt"
                   type="button"
                   class="text-action"
                   @click="form.systemPrompt = defaults.systemPrompt"
                 >
                   载入默认模板
-                </button>
-                <button
+                </AdminButton>
+                <AdminButton
                   v-else
                   type="button"
                   class="text-action"
                   @click="form.systemPrompt = ''"
                 >
                   恢复内置默认
-                </button>
+                </AdminButton>
               </div>
             </div>
             <textarea
@@ -368,22 +368,22 @@
             <div class="field-label-row">
               <label for="ai-desc-prompt">商品文案提示词</label>
               <div class="prompt-actions">
-                <button
+                <AdminButton
                   v-if="!form.describePrompt"
                   type="button"
                   class="text-action"
                   @click="form.describePrompt = defaults.describePrompt"
                 >
                   载入默认模板
-                </button>
-                <button
+                </AdminButton>
+                <AdminButton
                   v-else
                   type="button"
                   class="text-action"
                   @click="form.describePrompt = ''"
                 >
                   恢复内置默认
-                </button>
+                </AdminButton>
               </div>
             </div>
             <textarea
@@ -407,6 +407,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { getAiSettings, saveAiSettings, testAiConnection } from '@/api/admin'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
 
 const loading = ref(true)
 const saving = ref(false)

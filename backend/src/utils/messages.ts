@@ -36,3 +36,10 @@ export const MSG = {
   // 实时消息
   MESSAGE_SEND_FAILED: '消息发送失败',
 } as const;
+
+/**
+ * 图片消息的内容必须指向站内上传目录（/uploads/...），
+ * 避免把任意外链当作聊天图片写进库里。
+ */
+export const isChatImagePath = (content: string): boolean =>
+  /^\/uploads\/[A-Za-z0-9_\-/]+\.(jpe?g|png|gif|webp)$/i.test(content);

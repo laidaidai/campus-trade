@@ -310,6 +310,15 @@
 
               <div class="msg-main">
                 <div v-if="message.type === 'text'" class="bubble">{{ message.content }}</div>
+                <button
+                  v-else-if="message.type === 'image' && messageImage(message)"
+                  type="button"
+                  class="bubble bubble-image"
+                  aria-label="查看聊天图片"
+                  @click="previewUrl = messageImage(message)"
+                >
+                  <img :src="messageImage(message)" alt="聊天图片" loading="lazy" />
+                </button>
                 <OrderMessage
                   v-else-if="message.type === 'order'"
                   :order-data="JSON.parse(message.content)"
@@ -365,6 +374,28 @@
           </button>
 
           <div class="composer-box">
+            <button
+              type="button"
+              class="pick-image"
+              :disabled="!chatEnabled || uploadingImage"
+              :aria-label="uploadingImage ? '图片上传中' : '发送图片'"
+              :title="uploadingImage ? '图片上传中' : '发送图片'"
+              @click="imageInput?.click()"
+            >
+              <svg v-if="!uploadingImage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+                <circle cx="8.5" cy="9.5" r="1.6"></circle>
+                <path d="M20 16l-4.2-4.2a1.6 1.6 0 0 0-2.3 0L6 19"></path>
+              </svg>
+              <span v-else class="pick-spinner" aria-hidden="true"></span>
+            </button>
+            <input
+              ref="imageInput"
+              class="pick-image-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              @change="handleImagePicked"
+            />
             <textarea
               ref="inputEl"
               v-model="messageInput"
@@ -390,6 +421,25 @@
         </div>
       </template>
     </section>
+
+    <!-- 聊天图片大图预览 -->
+    <Transition name="preview-fade">
+      <div
+        v-if="previewUrl"
+        class="chat-preview"
+        role="dialog"
+        aria-label="图片预览"
+        @click.self="previewUrl = ''"
+      >
+        <img :src="previewUrl" alt="聊天图片预览" />
+        <button type="button" class="chat-preview-close" aria-label="关闭预览" @click="previewUrl = ''">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </Transition>
 
     <!-- 撤回提示 -->
     <UndoToast
@@ -433,6 +483,7 @@ import { useRouter } from 'vue-router';
 import { useUserStore } from '../stores/user';
 import socketService from '../utils/socket';
 import * as messageApi from '../api/message';
+import { uploadSingleImage } from '../api/upload';
 import UndoToast from '../components/UndoToast.vue';
 import toast from '../utils/toast';
 import OrderMessage from '../components/OrderMessage.vue';
@@ -455,6 +506,27 @@ const getAvatarUrl = (avatar, username) => resolveAvatar(avatar, username);
 const conversations = ref([]);
 const currentConversation = ref(null);
 const messages = ref([]);
+
+// 聊天图片：预览层、文件选择框、上传中
+const previewUrl = ref('');
+const imageInput = ref(null);
+const uploadingImage = ref(false);
+const CHAT_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const CHAT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+// 图片消息的 content 存的是站内相对路径（/uploads/...），兼容历史 JSON 形态
+const messageImage = (message) => {
+  const raw = String(message?.content || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('/') || /^https?:\/\//.test(raw)) return getImageUrl(raw);
+  try {
+    const data = JSON.parse(raw);
+    if (data?.url || data?.image) return getImageUrl(data.url || data.image);
+  } catch (e) {
+    // 非 JSON 内容按普通图片地址处理
+  }
+  return '';
+};
 
 // 系统通知与平台公告
 const isSystemMode = ref(false);
@@ -798,43 +870,80 @@ const handleSendMessage = async () => {
   });
 
   try {
-    // 优先使用WebSocket发送
-    if (socketService.isConnected) {
-      socketService.sendMessage({
-        conversationId: currentConversation.value.id,
-        receiverId: currentConversation.value.other_user_id,
-        content,
-        type: 'text'
-      });
-
-      // 停止输入状态
-      socketService.stopTyping(
-        currentConversation.value.id,
-        currentConversation.value.other_user_id
-      );
-    } else {
-      // WebSocket未连接，使用HTTP API
-      const response = await messageApi.sendMessage({
-        conversation_id: currentConversation.value.id,
-        receiver_id: currentConversation.value.other_user_id,
-        content,
-        type: 'text'
-      });
-
-      // 手动添加到消息列表
-      if (response.message) {
-        messages.value.push(response.message);
-        nextTick(() => scrollToBottom());
-      }
-
-      // 更新会话列表
-      loadConversations();
-    }
+    await dispatchMessage(content, 'text');
   } catch (error) {
     console.error('发送消息失败:', error);
     toast.error('发送消息失败');
     // 恢复输入内容
     messageInput.value = content;
+  }
+};
+
+// 文本与图片共用同一条发送链路：优先 WebSocket，未连上时退回 HTTP
+const dispatchMessage = async (content, type) => {
+  if (!currentConversation.value) return;
+
+  if (socketService.isConnected) {
+    socketService.sendMessage({
+      conversationId: currentConversation.value.id,
+      receiverId: currentConversation.value.other_user_id,
+      content,
+      type
+    });
+    socketService.stopTyping(
+      currentConversation.value.id,
+      currentConversation.value.other_user_id
+    );
+    return;
+  }
+
+  const response = await messageApi.sendMessage({
+    conversation_id: currentConversation.value.id,
+    receiver_id: currentConversation.value.other_user_id,
+    content,
+    type
+  });
+  if (response.message) {
+    messages.value.push(response.message);
+    nextTick(() => scrollToBottom());
+  }
+  loadConversations();
+};
+
+// 选图后先上传，拿到站内地址再作为图片消息发出
+const handleImagePicked = async (event) => {
+  const input = event.target;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file || uploadingImage.value) return;
+
+  if (!chatEnabled.value) {
+    toast.warning('平台暂时关闭了站内私信');
+    return;
+  }
+  if (!currentConversation.value) return;
+  if (!CHAT_IMAGE_TYPES.includes(file.type)) {
+    toast.warning('只支持 JPG / PNG / WebP / GIF 图片');
+    return;
+  }
+  if (file.size > CHAT_IMAGE_MAX_BYTES) {
+    toast.warning('图片不能超过 10MB');
+    return;
+  }
+
+  uploadingImage.value = true;
+  try {
+    // 聊天图片与商品图共用上传目录，后台文件管理按是否被引用决定可否删除
+    const res = await uploadSingleImage(file, 'products');
+    const url = res?.data?.url;
+    if (!url) throw new Error('上传未返回图片地址');
+    await dispatchMessage(url, 'image');
+    nextTick(() => scrollToBottom());
+  } catch (error) {
+    console.error('发送图片失败:', error);
+    toast.error(error?.response?.data?.message || '图片发送失败，请重试');
+  } finally {
+    uploadingImage.value = false;
   }
 };
 
@@ -959,7 +1068,12 @@ const formatTime = (time) => {
 // 格式化最后一条消息显示
 const formatLastMessage = (conv) => {
   if (!conv.last_message) return '暂无消息';
-  
+
+  // 图片消息存的是站内相对路径，列表里给个可读占位而不是裸露的文件名
+  if (/^\/uploads\/[^\s]+\.(jpe?g|png|gif|webp)$/i.test(conv.last_message.trim())) {
+    return '[图片]';
+  }
+
   // 尝试解析JSON（订单消息）
   try {
     const orderData = JSON.parse(conv.last_message);
@@ -2087,6 +2201,31 @@ watch(currentConversation, () => {
   color: var(--on-primary);
 }
 
+/* 图片气泡：不套文字气泡的底色与内边距，只留图片本体 */
+.bubble.bubble-image {
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: zoom-in;
+}
+
+.bubble-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(220px, 58vw);
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--cream-2);
+}
+
+.msg.mine .bubble.bubble-image {
+  background: none;
+  border-radius: 14px;
+}
+
 .msg-meta {
   display: flex;
   align-items: center;
@@ -2235,6 +2374,102 @@ watch(currentConversation, () => {
 }
 
 .composer-box textarea::placeholder { color: var(--text-4); }
+
+/* 发图片入口：与输入框同高的小圆钮，上传中换成转圈 */
+.pick-image {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 3px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-3);
+  cursor: pointer;
+  transition: background-color var(--transition-base) var(--fish-ease), color var(--transition-base) var(--fish-ease);
+}
+
+.pick-image:hover:not(:disabled) {
+  background: var(--cream-1);
+  color: var(--ink);
+}
+
+.pick-image:disabled {
+  cursor: default;
+  color: var(--text-4);
+}
+
+.pick-image svg {
+  width: 19px;
+  height: 19px;
+}
+
+.pick-image-input { display: none; }
+
+.pick-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: pickSpin 0.7s linear infinite;
+}
+
+@keyframes pickSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 图片大图预览：点空白或右上角关闭 */
+.chat-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(18 18 18 / 46%);
+  backdrop-filter: blur(10px) saturate(118%);
+  -webkit-backdrop-filter: blur(10px) saturate(118%);
+}
+
+.chat-preview img {
+  max-width: 92vw;
+  max-height: 86vh;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.chat-preview-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chat-preview-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.preview-fade-enter-active,
+.preview-fade-leave-active {
+  transition: opacity 0.18s var(--fish-ease);
+}
+
+.preview-fade-enter-from,
+.preview-fade-leave-to {
+  opacity: 0;
+}
 
 .send {
   flex-shrink: 0;

@@ -50,7 +50,7 @@
 import { ref, computed, inject, watch, onBeforeUnmount, nextTick } from 'vue'
 
 // 后台夜间模式下，弹窗被 teleport 到 body，拿不到 .admin-shell 的主题令牌；
-// 这里把主题标记带到浮层根节点，由 admin.css 补一套暗色变量。
+// 这里把主题标记带到浮层根节点，由 admin-skin.css 补一套暗色变量。
 const adminTheme = inject('adminTheme', null)
 const adminThemeAttr = computed(() => {
   if (adminTheme?.value) return adminTheme.value

@@ -23,6 +23,7 @@ export const notifyUser = (id, payload) => api.post(`/admin/users/${id}/notify`,
 export const listProducts = (params = {}) => api.get('/admin/products', { params })
 export const getProductDetail = (id) => api.get(`/admin/products/${id}`)
 export const setProductStatus = (id, status, payload = {}) => api.patch(`/admin/products/${id}/status`, { status, ...payload })
+export const setProductHidden = (id, hidden, payload = {}) => api.patch(`/admin/products/${id}/hidden`, { hidden, ...payload })
 
 /* ===== 订单（主状态只读，管理员可维护纠纷标记与备注，支持联动通知） ===== */
 export const listOrders = (params = {}) => api.get('/admin/orders', { params })

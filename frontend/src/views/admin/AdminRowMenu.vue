@@ -1,6 +1,6 @@
 <template>
   <div class="row-menu" ref="rootEl">
-    <button
+    <AdminButton
       ref="btnEl"
       type="button"
       class="row-menu-btn"
@@ -14,7 +14,7 @@
         <circle cx="12" cy="12" r="2" />
         <circle cx="19" cy="12" r="2" />
       </svg>
-    </button>
+    </AdminButton>
     <div
       v-if="open"
       ref="popEl"
@@ -31,6 +31,7 @@
 
 <script setup>
 import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import AdminButton from '@/components/admin/AdminButton.vue'
 
 const open = ref(false)
 const up = ref(false)

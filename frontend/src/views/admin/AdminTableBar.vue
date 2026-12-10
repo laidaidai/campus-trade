@@ -5,25 +5,27 @@
       <span v-if="total !== null && total !== undefined" class="atb-count">共 {{ total }} 条</span>
     </div>
     <div class="atb-actions">
-      <button type="button" class="atb-btn" :class="{ spinning: refreshing }" title="刷新列表" aria-label="刷新列表" @click="refresh">
+      <slot name="actions" />
+      <AdminButton type="button" class="atb-btn" :class="{ spinning: refreshing }" title="刷新列表" aria-label="刷新列表" @click="refresh">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
         </svg>
-      </button>
-      <button type="button" class="atb-btn" :title="fullscreen ? '退出全屏表格' : '全屏查看表格'" :aria-label="fullscreen ? '退出全屏表格' : '全屏查看表格'" @click="toggleFullscreen">
+      </AdminButton>
+      <AdminButton type="button" class="atb-btn" :title="fullscreen ? '退出全屏表格' : '全屏查看表格'" :aria-label="fullscreen ? '退出全屏表格' : '全屏查看表格'" @click="toggleFullscreen">
         <svg v-if="!fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
         </svg>
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3" />
         </svg>
-      </button>
+      </AdminButton>
     </div>
   </div>
 </template>
 
 <script setup>
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+import AdminButton from '@/components/admin/AdminButton.vue'
 
 defineProps({
   label: { type: String, default: '数据列表' },

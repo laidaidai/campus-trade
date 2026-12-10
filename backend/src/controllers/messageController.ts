@@ -5,6 +5,7 @@ import * as SystemNotificationModel from '../models/systemNotificationModel';
 import { getCombinedUnreadCount, emitUnreadCountToUser } from '../config/socket';
 import { getProductById } from '../models/productModel';
 import { assertCanSendMessage } from '../services/userRestrictionService';
+import { isChatImagePath } from '../utils/messages';
 
 const MESSAGE_TYPES = ['text', 'image', 'order'] as const;
 
@@ -203,6 +204,11 @@ export const sendMessage = async (req: AuthenticatedRequest, res: Response) => {
       ) {
         return res.status(400).json({ error: '订单数据与当前商品不匹配' });
       }
+    }
+
+    // 图片消息只接受站内上传目录的相对路径，避免把任意外链塞进聊天
+    if (type === 'image' && !isChatImagePath(content)) {
+      return res.status(400).json({ error: '图片消息地址不合法' });
     }
 
     console.log('✅ 开始发送消息:', { conversationId, senderId, receiver_id: receiverId, type });

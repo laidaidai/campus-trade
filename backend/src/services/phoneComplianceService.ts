@@ -77,9 +77,11 @@ export const ensurePhoneComplianceForUser = async (
         WHERE id = ? AND status = 'active' AND (phone IS NULL OR TRIM(phone) = '')`,
       [reason, userId]
     );
-    // 下架该账号在售闲置，避免死号商品残留
+    // 下架该账号在售闲置，避免死号商品残留；标记来源，管理员恢复账号时据此原样复原
     await pool.query(
-      `UPDATE products SET status = 'removed' WHERE seller_id = ? AND status = 'available'`,
+      `UPDATE products
+          SET status = 'removed', removed_by_deactivation = 1
+        WHERE seller_id = ? AND status = 'available'`,
       [userId]
     );
     await sendDirectSystemMessage({

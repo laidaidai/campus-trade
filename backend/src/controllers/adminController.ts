@@ -141,10 +141,12 @@ export class AdminController {
         ban_until: target.ban_until || null,
         ban_reason: target.ban_reason || null,
       };
+      let restoredProducts = 0;
       if (status === 'banned') {
         await AdminModel.setUserBan(id, banUntil ? toSqlDateTime(banUntil) : null, cleanReason || null);
       } else {
-        await AdminModel.updateUserStatus(id, status, cleanReason || null);
+        const result = await AdminModel.updateUserStatus(id, status, cleanReason || null);
+        restoredProducts = result.restoredProducts;
       }
       const adminId = me(req);
       const adminName = await adminNameOf(adminId);
@@ -164,7 +166,9 @@ export class AdminController {
         'user', id,
         `${labelMap[status]}用户 ${target.username}${
           status === 'banned' ? `（${banUntil ? `至 ${formatRestrictionTime(banUntil)}` : '永久'}）` : ''
-        }${cleanReason ? `（原因：${cleanReason}）` : ''}`,
+        }${restoredProducts > 0 ? `，连带恢复 ${restoredProducts} 件在售商品` : ''}${
+          cleanReason ? `（原因：${cleanReason}）` : ''
+        }`,
         prevState
       );
 
@@ -213,10 +217,13 @@ export class AdminController {
           content: [
             `您好，${target.username}：`,
             '您的校园交易账号已由平台管理员恢复正常使用，现在可以重新登录系统。',
+            restoredProducts > 0
+              ? `注销时一并下架的 ${restoredProducts} 件在售商品已随账号恢复重新上架，无需重新发布。`
+              : '',
             !target.phone
-              ? `检测到您的账号尚未绑定手机号，请于 ${graceDays} 天内前往「个人中心 → 个人资料」完成真实手机号绑定（未绑定前商品暂不对外展示，逾期系统将自动注销）。`
+              ? `检测到您的账号尚未绑定手机号，请于 ${graceDays} 天内前往「个人中心 → 个人资料」完成真实手机号绑定，逾期未绑定系统会再次自动注销并下架名下商品。`
               : '感谢您对校园交易平台规范的支持与配合。',
-          ].join('\n'),
+          ].filter(Boolean).join('\n'),
           actionUrl: !target.phone ? '/profile?menu=profile' : '/',
           actionLabel: !target.phone ? '去绑定手机号' : '返回首页',
           relatedType: 'user',
@@ -233,10 +240,13 @@ export class AdminController {
       }
 
       res.json({
-        message: emailDelivery?.sent
-          ? `已${labelMap[status]}，并已发送邮件通知（${emailDelivery.to}）`
-          : `已${labelMap[status]}`,
+        message: `已${labelMap[status]}${
+          restoredProducts > 0 ? `，并连带恢复 ${restoredProducts} 件在售商品` : ''
+        }${
+          emailDelivery?.sent ? `，已发送邮件通知（${emailDelivery.to}）` : ''
+        }`,
         status,
+        restoredProducts,
         emailDelivery,
       });
     } catch (error) {
@@ -626,10 +636,6 @@ export class AdminController {
         res.status(404).json({ error: '用户不存在' });
         return;
       }
-      if (target.role === 'moderator') {
-        res.status(400).json({ error: '不支持修改该角色' });
-        return;
-      }
       if (target.role === 'super_admin') {
         res.status(403).json({ error: '超级管理员身份不可变更' });
         return;
@@ -686,7 +692,8 @@ export class AdminController {
       const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
       const cleanPassword = typeof password === 'string' ? password : '';
       const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : null;
-      const safeRole = ['user', 'admin', 'moderator'].includes(role) ? role : 'user';
+      // 版主（moderator）角色已下线：无任何后台权限且无法回退，仅保留库里历史值用于展示
+      const safeRole = ['user', 'admin'].includes(role) ? role : 'user';
       const safeStatus = ['active', 'banned', 'deactivated'].includes(status) ? status : 'active';
 
       if (cleanUsername.length < 2 || cleanUsername.length > 50) {
@@ -722,7 +729,7 @@ export class AdminController {
         email: cleanEmail,
         passwordHash,
         phone: cleanPhone,
-        role: safeRole as 'user' | 'admin' | 'moderator',
+        role: safeRole as 'user' | 'admin',
         status: safeStatus as 'active' | 'banned' | 'deactivated',
       });
 
@@ -773,7 +780,8 @@ export class AdminController {
         fields.phone = v;
       }
       if (role !== undefined) {
-        if (!['user', 'admin', 'moderator'].includes(role)) { res.status(400).json({ error: '角色不合法' }); return; }
+        // 只认 user / admin；历史遗留的 moderator 账号可借此改回普通用户
+        if (!['user', 'admin'].includes(role)) { res.status(400).json({ error: '角色不合法' }); return; }
         if (target.role === 'super_admin') { res.status(403).json({ error: '超级管理员身份不可变更' }); return; }
         if (id === me(req)) { res.status(400).json({ error: '不能修改自己的角色' }); return; }
         fields.role = role;
@@ -932,6 +940,78 @@ export class AdminController {
     } catch (error) {
       console.error('[Admin] 更新商品状态错误:', error);
       res.status(500).json({ error: '更新商品状态失败' });
+    }
+  }
+
+  /**
+   * 违规隐藏 / 取消隐藏：只控制对外可见性，不改 status，
+   * 因此已售、预留中的商品也能隐藏，且不影响订单与纠纷凭证。
+   */
+  static async setProductHidden(req: Request, res: Response): Promise<void> {
+    try {
+      const id = parseId(req.params.id);
+      const { hidden, reason, notifyUser } = req.body || {};
+      if (!id || typeof hidden !== 'boolean') {
+        res.status(400).json({ error: '参数不合法' });
+        return;
+      }
+      const brief = (await AdminModel.getProductDetail(id)) as {
+        title?: string;
+        seller_id?: number;
+        admin_hidden?: number;
+      } | null;
+      if (!brief) { res.status(404).json({ error: '商品不存在' }); return; }
+      if (Boolean(brief.admin_hidden) === hidden) {
+        res.status(409).json({ error: hidden ? '该商品已处于隐藏状态' : '该商品未隐藏' });
+        return;
+      }
+      const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 200) : '';
+      if (hidden && !cleanReason) {
+        res.status(400).json({ error: '隐藏商品需填写原因，便于卖家申诉' });
+        return;
+      }
+      const result = await AdminModel.setProductHidden(id, hidden, cleanReason || null);
+      if (!result.ok) { res.status(404).json({ error: '商品不存在' }); return; }
+
+      const adminId = me(req);
+      const adminName = await adminNameOf(adminId);
+      await AdminModel.logAdminAction(
+        adminId,
+        adminName,
+        hidden ? 'hide_product' : 'show_product',
+        'product',
+        id,
+        `${hidden ? '隐藏' : '取消隐藏'}商品「${brief.title ?? id}」${cleanReason ? `（原因：${cleanReason}）` : ''}`
+      );
+
+      if (notifyUser !== false && brief.seller_id) {
+        await sendDirectSystemMessage({
+          userId: Number(brief.seller_id),
+          category: 'product_issue',
+          severity: hidden ? 'warning' : 'info',
+          title: hidden
+            ? `商品「${(brief.title || `#${id}`).slice(0, 30)}」已被管理员隐藏`
+            : `商品「${(brief.title || `#${id}`).slice(0, 30)}」已重新公开展示`,
+          content: hidden
+            ? `您发布的闲置商品「${brief.title || `#${id}`}」已被管理员隐藏处理，其他用户暂时无法看到该商品${cleanReason ? `。处理原因：${cleanReason}` : ''}。商品交易记录与订单不受影响，如有异议可联系管理员申诉。`
+            : `您发布的闲置商品「${brief.title || `#${id}`}」已由管理员取消隐藏，其他用户可正常浏览。`,
+          actionUrl: '/profile?menu=myProducts',
+          actionLabel: '查看我的发布',
+          relatedType: 'product',
+          relatedId: id,
+          senderId: adminId,
+          senderName: `管理员 ${adminName}`,
+        });
+      }
+
+      const notifyText = notifyUser === false ? '' : '并已通知卖家';
+      res.json({
+        message: hidden ? `商品已隐藏${notifyText}` : `商品已恢复公开展示${notifyText}`,
+        admin_hidden: hidden ? 1 : 0
+      });
+    } catch (error) {
+      console.error('[Admin] 隐藏商品错误:', error);
+      res.status(500).json({ error: '更新商品可见性失败' });
     }
   }
 
@@ -1281,8 +1361,12 @@ export class AdminController {
       if (!id) { res.status(400).json({ error: '参数不合法' }); return; }
       const prev = await AdminModel.findCategoryById(id);
       if (!prev) { res.status(404).json({ error: '类目不存在' }); return; }
-      const { name, icon, sort_order } = req.body || {};
-      const fields: { name?: string; icon?: string; sort_order?: number } = {};
+      const { name, icon, sort_order, is_active } = req.body || {};
+      const fields: { name?: string; icon?: string; sort_order?: number; is_active?: number } = {};
+      if (is_active !== undefined) {
+        if (![0, 1, true, false].includes(is_active)) { res.status(400).json({ error: '启用状态不合法' }); return; }
+        fields.is_active = is_active ? 1 : 0;
+      }
       if (name !== undefined) {
         const trimmed = String(name).trim();
         if (!trimmed || trimmed.length > 20) { res.status(400).json({ error: '类目名称不合法（1-20 字）' }); return; }
@@ -1292,10 +1376,11 @@ export class AdminController {
       if (sort_order !== undefined && Number.isInteger(Number(sort_order))) fields.sort_order = Number(sort_order);
       const result = await AdminModel.updateCategory(id, fields);
       if (!result.ok) { res.status(409).json({ error: '类目名称已存在' }); return; }
+      const activeText = fields.is_active === undefined ? '' : fields.is_active ? '，启用该类目' : '，停用该类目';
       await AdminModel.logAdminAction(
         me(req), await adminNameOf(me(req)), 'update_category', 'category', id,
-        `更新类目 #${id}${fields.name ? ` →「${fields.name}」` : ''}`,
-        { name: String(prev.name), icon: String(prev.icon || ''), sort_order: Number(prev.sort_order || 0) }
+        `更新类目 #${id}${fields.name ? ` →「${fields.name}」` : ''}${activeText}`,
+        { name: String(prev.name), icon: String(prev.icon || ''), sort_order: Number(prev.sort_order || 0), is_active: Number(prev.is_active ?? 1) }
       );
       res.json({ message: '类目已更新' });
     } catch (error) {
@@ -1492,6 +1577,14 @@ export class AdminController {
       if (!id) { res.status(400).json({ error: '参数不合法' }); return; }
       const file = await AdminModel.findFileById(id);
       if (!file) { res.status(404).json({ error: '文件不存在' }); return; }
+      // 仍被业务数据引用时拒绝：物理删除不可撤销，裂图会直接出现在前台与凭证里
+      const refs = await AdminModel.findFileReferences(String(file.filename));
+      if (refs.length) {
+        res.status(409).json({
+          error: `该文件仍被引用（${refs.map((r) => `${r.label} ${r.count} 处`).join('、')}），请先解除引用后再删除`
+        });
+        return;
+      }
       // 磁盘路径守卫：仅允许 uploads/<type>/<filename>
       const uploadsDir = path.resolve(__dirname, '../../uploads');
       const filePath = path.resolve(uploadsDir, String(file.upload_type), path.basename(String(file.filename)));
@@ -1665,7 +1758,6 @@ export class AdminController {
         if (targetId === adminId) { res.status(400).json({ error: '不能修改自己的角色' }); return; }
         const target = await AdminModel.findUserBrief(targetId);
         if (!target) { res.status(404).json({ error: '目标用户不存在' }); return; }
-        if (target.role === 'moderator') { res.status(400).json({ error: '不支持修改该角色' }); return; }
         if (target.role === 'super_admin') { res.status(403).json({ error: '超级管理员身份不可变更' }); return; }
         let restoreRole: 'user' | 'admin' | null =
           prev?.role === 'user' || prev?.role === 'admin' ? prev.role : null;
@@ -1696,6 +1788,19 @@ export class AdminController {
         if (!ok) { res.status(409).json({ error: '商品状态不可操作' }); return; }
         auditAction = nextStatus === 'removed' ? 'remove_product' : 'restore_product';
         revertMsg = `撤销日志 #${logId}：${nextStatus === 'available' ? '恢复上架' : '重新下架'}商品「${detail.title ?? targetId}」`;
+      } else if (action === 'hide_product' || action === 'show_product') {
+        if (!targetId) { res.status(400).json({ error: '缺少目标商品' }); return; }
+        const detail = await AdminModel.getProductDetail(targetId) as { title?: string; admin_hidden?: number } | null;
+        if (!detail) { res.status(404).json({ error: '目标商品不存在' }); return; }
+        const expectedHidden = action === 'hide_product';
+        if (Boolean(detail.admin_hidden) !== expectedHidden) {
+          res.status(409).json({ error: '商品可见状态已变更，无需撤销' });
+          return;
+        }
+        const restored = await AdminModel.setProductHidden(targetId, !expectedHidden, null);
+        if (!restored.ok) { res.status(409).json({ error: '商品不存在' }); return; }
+        auditAction = expectedHidden ? 'show_product' : 'hide_product';
+        revertMsg = `撤销日志 #${logId}：${expectedHidden ? '取消隐藏' : '重新隐藏'}商品「${detail.title ?? targetId}」`;
       } else if (action === 'create_category') {
         if (!targetId) { res.status(409).json({ error: '历史记录缺少类目 ID' }); return; }
         const current = await AdminModel.findCategoryById(targetId);
@@ -1715,11 +1820,15 @@ export class AdminController {
         const upd = await AdminModel.updateCategory(targetId, {
           name: String(prev.name),
           icon: String(prev.icon || ''),
-          sort_order: Number(prev.sort_order || 0)
+          sort_order: Number(prev.sort_order || 0),
+          ...(prev.is_active === undefined ? {} : { is_active: Number(prev.is_active) })
         });
         if (!upd.ok) { res.status(409).json({ error: `名称「${prev.name}」已被其他类目占用` }); return; }
         auditAction = 'update_category';
-        auditPrev = { name: String(current.name), icon: String(current.icon || ''), sort_order: Number(current.sort_order || 0) };
+        auditPrev = {
+          name: String(current.name), icon: String(current.icon || ''), sort_order: Number(current.sort_order || 0),
+          is_active: Number((current as { is_active?: number }).is_active ?? 1)
+        };
         revertMsg = `撤销日志 #${logId}：还原类目 #${targetId} 为「${prev.name}」`;
       } else if (action === 'delete_category') {
         if (!prev?.name) { res.status(409).json({ error: '缺少类目快照，无法重建' }); return; }

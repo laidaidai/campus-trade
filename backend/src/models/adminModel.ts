@@ -1,4 +1,4 @@
-import { RowDataPacket } from 'mysql2/promise';
+import { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import pool from '../config/database';
 
 /* 管理后台数据查询：全部只读或受控写入，均假设调用方已通过 requireAdmin */
@@ -307,7 +307,12 @@ export const updateUserProfile = async (
     sets.push('email = ?', 'normalized_email = ?');
     params.push(fields.email, fields.email.toLowerCase());
   }
-  if (fields.phone !== undefined) { sets.push('phone = ?'); params.push(fields.phone); }
+  if (fields.phone !== undefined) {
+    sets.push('phone = ?');
+    params.push(fields.phone);
+    // 补上手机号即满足安全要求，清掉未绑定倒计时，避免后台仍显示「未绑手机（剩 N 天）」
+    if (fields.phone) { sets.push('phone_deadline = NULL', 'phone_reminded_at = NULL'); }
+  }
   if (fields.role !== undefined) { sets.push('role = ?'); params.push(fields.role); }
   if (fields.passwordHash !== undefined) {
     sets.push('password = ?', 'must_change_password = 1');
@@ -366,13 +371,23 @@ export const updateUserStatus = async (
   userId: number,
   status: 'active' | 'banned' | 'deactivated',
   reason?: string | null
-) => {
+): Promise<{ restoredProducts: number }> => {
   if (status === 'deactivated') {
     await pool.query(
       'UPDATE users SET status = ?, deactivated_at = NOW(), deactivated_reason = ? WHERE id = ?',
       [status, reason || '管理员手动注销账号', userId]
     );
-  } else if (status === 'active') {
+    // 与手机号巡检自动注销保持一致：名下在售闲置同步下架，避免死号商品残留。
+    // 打上 removed_by_deactivation 标记，恢复账号时只复原这一批，不动管理员手动下架的
+    await pool.query(
+      `UPDATE products
+          SET status = 'removed', removed_by_deactivation = 1
+        WHERE seller_id = ? AND status = 'available'`,
+      [userId]
+    );
+    return { restoredProducts: 0 };
+  }
+  if (status === 'active') {
     // 恢复账号时如果仍未绑定手机号，重新给予 7 天宽限期；同时清空封禁到期时间
     await pool.query(
       `UPDATE users
@@ -390,9 +405,17 @@ export const updateUserStatus = async (
         WHERE id = ?`,
       [userId]
     );
-  } else {
-    await pool.query('UPDATE users SET status = ? WHERE id = ?', [status, userId]);
+    // 连带恢复：注销时被一起下架的在售商品原样上架，账号信息不需要用户逐件重发
+    const [restored] = await pool.query<ResultSetHeader>(
+      `UPDATE products
+          SET status = 'available', removed_by_deactivation = 0
+        WHERE seller_id = ? AND status = 'removed' AND removed_by_deactivation = 1`,
+      [userId]
+    );
+    return { restoredProducts: Number(restored.affectedRows || 0) };
   }
+  await pool.query('UPDATE users SET status = ? WHERE id = ?', [status, userId]);
+  return { restoredProducts: 0 };
 };
 
 export const resetUserAvatarToPreset = async (userId: number): Promise<string> => {
@@ -446,6 +469,7 @@ export const listProducts = async (
   const [rows] = await pool.query<RowDataPacket[]>(
     `
     SELECT p.id, p.title, p.price, p.\`condition\`, p.category, p.images, p.status,
+           p.admin_hidden, p.admin_hidden_reason,
            p.view_count, p.created_at,
            u.id AS seller_id, u.username AS seller_name
     FROM products p
@@ -472,11 +496,34 @@ export const listProducts = async (
 
 export const setProductStatus = async (productId: number, status: 'available' | 'removed') => {
   const [result] = await pool.query(
-    // 仅允许在 available ↔ removed 之间切换，不碰 sold / reserved 等交易态
-    "UPDATE products SET status = ? WHERE id = ? AND status IN ('available','removed')",
+    // 仅允许在 available ↔ removed 之间切换，不碰 sold / reserved 等交易态；
+    // 管理员手动处置优先于「注销连带下架」，顺手清掉来源标记，避免恢复账号时又被自动改一次
+    "UPDATE products SET status = ?, removed_by_deactivation = 0 WHERE id = ? AND status IN ('available','removed')",
     [status, productId]
   );
   return (result as any).affectedRows > 0;
+};
+
+export const setProductHidden = async (
+  productId: number,
+  hidden: boolean,
+  reason: string | null
+): Promise<{ ok: boolean; status?: string; title?: string; seller_id?: number }> => {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT status, title, seller_id FROM products WHERE id = ? LIMIT 1',
+    [productId]
+  );
+  if (!rows[0]) return { ok: false };
+  await pool.query(
+    'UPDATE products SET admin_hidden = ?, admin_hidden_reason = ? WHERE id = ?',
+    [hidden ? 1 : 0, hidden ? reason : null, productId]
+  );
+  return {
+    ok: true,
+    status: String(rows[0].status),
+    title: String(rows[0].title),
+    seller_id: Number(rows[0].seller_id),
+  };
 };
 
 /* ---------- 订单管理 ---------- */
@@ -779,7 +826,10 @@ export const listProductsAdmin = async (
     where.push('p.title LIKE ?');
     params.push(`%${search}%`);
   }
-  if (status && status !== 'all' && status !== '') {
+  // hidden 是可见性筛选，与交易态并列成独立选项，便于清理违规隐藏
+  if (status === 'hidden') {
+    where.push('p.admin_hidden = 1');
+  } else if (status && status !== 'all' && status !== '') {
     where.push('p.status = ?');
     params.push(status);
   }
@@ -790,6 +840,7 @@ export const listProductsAdmin = async (
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT p.id, p.title, p.price, p.\`condition\`, p.category, p.images, p.status,
+            p.admin_hidden, p.admin_hidden_reason,
             p.view_count, p.created_at,
             u.id AS seller_id, u.username AS seller_name
      FROM products p
@@ -1010,6 +1061,7 @@ export interface CategoryRow extends RowDataPacket {
   name: string;
   icon: string;
   sort_order: number;
+  is_active: number;
   created_at: string;
   product_count: number;
   available_count: number;
@@ -1017,7 +1069,7 @@ export interface CategoryRow extends RowDataPacket {
 
 export const listCategoriesAdmin = async () => {
   const [rows] = await pool.query<CategoryRow[]>(
-    `SELECT c.id, c.name, c.icon, c.sort_order, c.created_at,
+    `SELECT c.id, c.name, c.icon, c.sort_order, c.is_active, c.created_at,
             (SELECT COUNT(*) FROM products p WHERE p.category = c.name AND p.status != 'removed') AS product_count,
             (SELECT COUNT(*) FROM products p WHERE p.category = c.name AND p.status = 'available') AS available_count
      FROM categories c ORDER BY c.sort_order ASC, c.id ASC`
@@ -1027,7 +1079,7 @@ export const listCategoriesAdmin = async () => {
 
 export const findCategoryById = async (id: number) => {
   const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT id, name, icon, sort_order FROM categories WHERE id = ? LIMIT 1',
+    'SELECT id, name, icon, sort_order, is_active FROM categories WHERE id = ? LIMIT 1',
     [id]
   );
   return rows[0] || null;
@@ -1040,7 +1092,10 @@ export const createCategory = async (name: string, icon: string, sortOrder: numb
   return { ok: true as const, id: Number((res as any).insertId) };
 };
 
-export const updateCategory = async (id: number, fields: { name?: string; icon?: string; sort_order?: number }) => {
+export const updateCategory = async (
+  id: number,
+  fields: { name?: string; icon?: string; sort_order?: number; is_active?: number }
+) => {
   if (fields.name) {
     const [dup] = await pool.query<RowDataPacket[]>(
       'SELECT id FROM categories WHERE name = ? AND id != ? LIMIT 1',
@@ -1053,6 +1108,7 @@ export const updateCategory = async (id: number, fields: { name?: string; icon?:
   if (fields.name !== undefined) { sets.push('name = ?'); params.push(fields.name); }
   if (fields.icon !== undefined) { sets.push('icon = ?'); params.push(fields.icon); }
   if (fields.sort_order !== undefined) { sets.push('sort_order = ?'); params.push(fields.sort_order); }
+  if (fields.is_active !== undefined) { sets.push('is_active = ?'); params.push(fields.is_active); }
   if (!sets.length) return { ok: true as const };
   params.push(id);
   await pool.query(`UPDATE categories SET ${sets.join(', ')} WHERE id = ?`, params);
@@ -1269,6 +1325,29 @@ export const findFileById = async (id: number) => {
 
 export const deleteFileRecord = async (id: number) => {
   await pool.query('DELETE FROM uploaded_files WHERE id = ?', [id]);
+};
+
+/**
+ * 删除上传文件前的引用检查：图片一旦被商品、头像、交易凭证、纠纷材料引用，
+ * 物理删除会让前台/凭证直接裂图，且不可撤销。
+ */
+export const findFileReferences = async (filename: string): Promise<Array<{ label: string; count: number }>> => {
+  const like = `%${filename}%`;
+  const checks: Array<{ label: string; sql: string }> = [
+    { label: '商品图片', sql: 'SELECT COUNT(*) AS c FROM products WHERE images LIKE ?' },
+    { label: '用户头像', sql: 'SELECT COUNT(*) AS c FROM users WHERE avatar LIKE ?' },
+    { label: '交易凭证', sql: 'SELECT COUNT(*) AS c FROM order_evidence WHERE image_url LIKE ?' },
+    { label: '纠纷材料', sql: 'SELECT COUNT(*) AS c FROM order_disputes WHERE attachments LIKE ?' },
+    { label: '纠纷对话附件', sql: 'SELECT COUNT(*) AS c FROM order_dispute_messages WHERE attachments LIKE ?' },
+    { label: '信用申诉附件', sql: 'SELECT COUNT(*) AS c FROM user_trust_events WHERE attachments LIKE ?' }
+  ];
+  const result: Array<{ label: string; count: number }> = [];
+  for (const check of checks) {
+    const [rows] = await pool.query<RowDataPacket[]>(check.sql, [like]);
+    const count = Number(rows[0]?.c || 0);
+    if (count > 0) result.push({ label: check.label, count });
+  }
+  return result;
 };
 
 /* ---------- AI 运行时设置 ---------- */

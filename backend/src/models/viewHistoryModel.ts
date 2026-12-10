@@ -96,7 +96,7 @@ export const getUserViewHistory = async (
     FROM view_history vh
     JOIN products p ON vh.product_id = p.id
     LEFT JOIN users u ON p.seller_id = u.id
-    WHERE vh.user_id = ? AND p.status != 'removed'
+    WHERE vh.user_id = ? AND p.status != 'removed' AND p.admin_hidden = 0
     ORDER BY vh.view_time DESC
     LIMIT ? OFFSET ?
     `,

@@ -8,7 +8,7 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>订单状态</span>
-          <select v-model="statusFilter" class="filter-select" aria-label="状态筛选" @change="reload(1)">
+          <AdminSelect v-model="statusFilter" class="filter-select" aria-label="状态筛选" @change="reload(1)">
             <option value="all">全部状态</option>
             <option value="pending">待确认</option>
             <option value="confirmed">已确认</option>
@@ -16,20 +16,20 @@
             <option value="shipped">已发货</option>
             <option value="completed">已完成</option>
             <option value="cancelled">已取消</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field">
           <span>纠纷状态</span>
-          <select v-model="disputeFilter" class="filter-select" aria-label="纠纷筛选" @change="reload(1)">
+          <AdminSelect v-model="disputeFilter" class="filter-select" aria-label="纠纷筛选" @change="reload(1)">
             <option value="all">全部纠纷</option>
             <option value="disputed">纠纷中</option>
             <option value="resolved">已处理</option>
             <option value="none">无纠纷</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field is-grow">
           <span>关键词</span>
-          <input
+          <AdminInput
             v-model="search"
             type="search"
             class="search-input"
@@ -37,7 +37,7 @@
             aria-label="搜索订单"
           />
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
@@ -61,12 +61,16 @@
           <tr v-for="o in items" :key="o.id">
             <td class="mono">{{ o.id }}</td>
             <td>
-              <router-link :to="`/product/${o.product_id}`" class="prod-title" :title="o.product_title">
-                {{ o.product_title }}
+              <router-link
+                :to="o.product_id ? `/product/${o.product_id}` : '/admin/products'"
+                class="prod-title"
+                :title="o.product_title || (o.product_id ? `商品 #${o.product_id}` : '商品信息缺失')"
+              >
+                {{ o.product_title || (o.product_id ? `商品 #${o.product_id}` : '商品信息缺失') }}
               </router-link>
             </td>
-            <td class="muted">{{ o.buyer_name }}</td>
-            <td class="muted">{{ o.seller_name }}</td>
+            <td class="muted">{{ o.buyer_name || '—' }}</td>
+            <td class="muted">{{ o.seller_name || '—' }}</td>
             <td class="mono">¥{{ formatPrice(o.price) }}</td>
             <td class="muted">{{ o.delivery_mode === 'shipping' ? '邮寄' : '面交' }}</td>
             <td>
@@ -88,7 +92,7 @@
             </td>
             <td class="muted">{{ formatDate(o.created_at) }}</td>
             <td>
-              <button type="button" class="op-btn" @click="openDetail(o)">详情</button>
+              <AdminButton type="button" class="op-btn" @click="openDetail(o)">详情</AdminButton>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -101,9 +105,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 笔订单</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -137,7 +141,7 @@
                 <span v-else class="thumb item-thumb-empty" aria-hidden="true" />
                 <span class="item-title">{{ detail.product_title || `#${detail.product_id}` }}</span>
               </div>
-              <div class="kv"><span class="k">买家 / 卖家</span><span class="v plain">{{ detail.buyer_name }} → {{ detail.seller_name }}</span></div>
+              <div class="kv"><span class="k">买家 / 卖家</span><span class="v plain name-arrow">{{ detail.buyer_name || '—' }}<IslandIcon name="ArrowRight" :size="11" aria-hidden="true" />{{ detail.seller_name || '—' }}</span></div>
               <div class="kv"><span class="k">交付方式</span><span class="v plain">{{ detail.delivery_mode === 'shipping' ? '邮寄' : '面交' }}</span></div>
               <div class="kv" v-if="detail.delivery_mode === 'meetup'">
                 <span class="k">面交约定</span>
@@ -205,11 +209,11 @@
               <form id="order-note-form" class="note-form" @submit.prevent="submitNote">
                 <template v-if="!detail.dispute_id">
                   <label class="field-label" for="order-dispute-select">纠纷状态</label>
-                  <select id="order-dispute-select" v-model="noteForm.dispute_flag" class="filter-select full-w">
+                  <AdminSelect id="order-dispute-select" v-model="noteForm.dispute_flag" class="filter-select full-w">
                     <option value="none">无纠纷</option>
                     <option value="disputed">纠纷中</option>
                     <option value="resolved">已处理</option>
-                  </select>
+                  </AdminSelect>
                 </template>
                 <p v-else class="dispute-managed-tip">该订单已有用户发起的平台纠纷，状态与结果请在纠纷台账维护。</p>
 
@@ -227,12 +231,12 @@
                 />
 
                 <label class="field-label" for="order-notify-target" style="margin-top: 6px">同步发送系统消息通知</label>
-                <select id="order-notify-target" v-model="noteForm.notifyTarget" class="filter-select full-w">
+                <AdminSelect id="order-notify-target" v-model="noteForm.notifyTarget" class="filter-select full-w">
                   <option value="none">仅保存备注，暂不发送通知</option>
                   <option value="both">同时通知买家与卖家（推荐）</option>
                   <option value="buyer">仅通知买家（{{ detail.buyer_name }}）</option>
                   <option value="seller">仅通知卖家（{{ detail.seller_name }}）</option>
-                </select>
+                </AdminSelect>
 
                 <textarea
                   v-if="noteForm.notifyTarget !== 'none'"
@@ -255,10 +259,10 @@
       <template v-if="detail" #footer>
         <span v-if="noteMsg" class="note-feedback" :class="{ err: noteErr }">{{ noteMsg }}</span>
         <div class="modal-foot-actions">
-          <button type="button" class="btn-ghost" @click="detail = null">关闭</button>
-          <button type="submit" form="order-note-form" class="btn-primary" :disabled="savingNote" title="保存后写入操作审计日志">
+          <AdminButton type="button" class="btn-ghost" @click="detail = null">关闭</AdminButton>
+          <AdminButton type="submit" form="order-note-form" class="btn-primary" :disabled="savingNote" title="保存后写入操作审计日志">
             {{ savingNote ? '保存中…' : '保存标注' }}
-          </button>
+          </AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -272,6 +276,10 @@ import { getImageUrl } from '@/config'
 import { formatPrice } from '@/utils/price'
 import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
+import IslandIcon from '@/components/island/IslandIcon.vue'
 
 const items = ref([])
 const total = ref(0)

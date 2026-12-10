@@ -33,7 +33,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 
-// Toast 挂在 body 上，后台夜间模式下用根节点标记接管暗色变量（见 admin.css）
+// Toast 挂在 body 上，后台夜间模式下用根节点标记接管暗色变量（见 admin-skin.css）
 const adminThemeAttr = document.documentElement.dataset.adminTheme || undefined
 
 const props = defineProps({

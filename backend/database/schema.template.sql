@@ -83,6 +83,7 @@ CREATE TABLE `categories` (
   `name` varchar(50) NOT NULL,
   `icon` varchar(100) DEFAULT NULL,
   `sort_order` int DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
@@ -254,6 +255,9 @@ CREATE TABLE `products` (
   `images` json DEFAULT NULL,
   `seller_id` int NOT NULL,
   `status` enum('available','sold','reserved','removed','frozen') DEFAULT 'available',
+  `admin_hidden` tinyint(1) NOT NULL DEFAULT '0',
+  `admin_hidden_reason` varchar(255) DEFAULT NULL,
+  `removed_by_deactivation` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `view_count` int NOT NULL DEFAULT '0',

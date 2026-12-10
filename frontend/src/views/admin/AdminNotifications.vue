@@ -6,19 +6,19 @@
         <span class="title-count mono" aria-live="polite">{{ total }} 条</span>
       </div>
       <div class="head-tools">
-        <button type="button" class="btn-ghost head-action" @click="openComposer('direct')">
+        <AdminButton type="button" class="btn-ghost head-action" @click="openComposer('direct')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 3 10 14"></path>
             <path d="m21 3-7 18-4-7-7-4 18-7Z"></path>
           </svg>
           发定向消息
-        </button>
-        <button type="button" class="btn-primary head-action" @click="openComposer('broadcast')">
+        </AdminButton>
+        <AdminButton type="button" class="btn-primary head-action" @click="openComposer('broadcast')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14"></path>
           </svg>
           发布全站公告
-        </button>
+        </AdminButton>
       </div>
     </header>
 
@@ -32,32 +32,32 @@
 
           <div class="filter-row">
             <div class="scope-tabs" role="group" aria-label="消息范围">
-              <button
+              <AdminButton
                 v-for="s in SCOPE_TABS"
                 :key="s.value"
                 type="button"
                 :class="{ active: scopeFilter === s.value }"
                 :aria-pressed="scopeFilter === s.value"
                 @click="setScope(s.value)"
-              >{{ s.label }}</button>
+              >{{ s.label }}</AdminButton>
             </div>
-            <select v-model="categoryFilter" class="filter-select category-select" aria-label="分类筛选" @change="reload(1)">
+            <AdminSelect v-model="categoryFilter" class="filter-select category-select" aria-label="分类筛选" @change="reload(1)">
               <option value="all">全部分类</option>
               <option v-for="c in CATEGORY_OPTIONS" :key="c.value" :value="c.value">{{ c.label }}</option>
-            </select>
+            </AdminSelect>
             <form class="search-wrap" @submit.prevent="reload(1)">
-              <input
+              <AdminInput
                 v-model="search"
                 type="search"
                 placeholder="搜索标题 / 正文 / 接收人"
                 aria-label="搜索系统消息"
               />
-              <button type="submit" class="search-submit" aria-label="搜索">
+              <AdminButton type="submit" class="search-submit" aria-label="搜索">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="7"></circle>
                   <path d="m20 20-4-4"></path>
                 </svg>
-              </button>
+              </AdminButton>
             </form>
           </div>
 
@@ -106,7 +106,7 @@
               :class="{ 'is-pinned': n.is_pinned, 'is-expanded': expandedId === n.id }"
               :style="{ '--i': Math.min(index, 7) }"
             >
-              <button
+              <AdminButton
                 type="button"
                 class="notice-body"
                 :aria-expanded="expandedId === n.id"
@@ -155,15 +155,15 @@
                   </span>
                   <span class="read-state" :class="readClass(n)">{{ readLabel(n) }}</span>
                 </span>
-              </button>
+              </AdminButton>
 
               <div class="notice-actions">
-                <button
+                <AdminButton
                   type="button"
                   class="withdraw"
                   :aria-label="`撤回通知：${n.title}`"
                   @click="removeItem(n)"
-                >撤回</button>
+                >撤回</AdminButton>
               </div>
 
               <div
@@ -188,16 +188,16 @@
             <path d="M10 21h4"></path>
           </svg>
           <p>{{ hasFilters ? '没有匹配的通知' : '还没有通知' }}</p>
-          <button v-if="hasFilters" type="button" class="btn-ghost" @click="resetFilters">清除筛选</button>
-          <button v-else type="button" class="btn-primary" @click="openComposer('broadcast')">发布第一条公告</button>
+          <AdminButton v-if="hasFilters" type="button" class="btn-ghost" @click="resetFilters">清除筛选</AdminButton>
+          <AdminButton v-else type="button" class="btn-primary" @click="openComposer('broadcast')">发布第一条公告</AdminButton>
         </div>
 
         <footer v-if="total" class="stream-foot">
           <span class="mono">共 {{ total }} 条记录</span>
           <div class="pager">
-            <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+            <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
             <span class="mono">{{ page }} / {{ totalPages }}</span>
-            <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+            <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
           </div>
         </footer>
       </main>
@@ -212,7 +212,7 @@
       @close="composerOpen = false"
     >
       <div class="tpl-bar" role="group" aria-label="快捷模板">
-        <button
+        <AdminButton
           v-for="tpl in QUICK_TEMPLATES"
           :key="tpl.label"
           type="button"
@@ -220,39 +220,39 @@
           @click="applyTemplate(tpl)"
         >
           {{ tpl.label }}
-        </button>
+        </AdminButton>
       </div>
 
       <form id="notif-composer-form" class="composer-form" @submit.prevent="submitComposer">
         <div class="form-row-2">
           <label class="sec-field">
             <span>发送范围</span>
-            <select v-model="form.scope" class="filter-select full-w">
+            <AdminSelect v-model="form.scope" class="filter-select full-w">
               <option value="broadcast">全站公告（全体可见）</option>
               <option value="direct">定向消息（指定用户）</option>
-            </select>
+            </AdminSelect>
           </label>
           <label class="sec-field">
             <span>消息分类</span>
-            <select v-model="form.category" class="filter-select full-w">
+            <AdminSelect v-model="form.category" class="filter-select full-w">
               <option v-for="c in CATEGORY_OPTIONS" :key="c.value" :value="c.value">{{ c.label }}</option>
-            </select>
+            </AdminSelect>
           </label>
         </div>
 
         <div class="form-row-2">
           <label class="sec-field">
             <span>提醒等级</span>
-            <select v-model="form.severity" class="filter-select full-w">
+            <AdminSelect v-model="form.severity" class="filter-select full-w">
               <option value="info">普通通知（蓝/灰）</option>
               <option value="warning">规范警告（橙）</option>
               <option value="danger">紧急提醒/违规处理（红）</option>
-            </select>
+            </AdminSelect>
           </label>
           <div v-if="form.scope === 'broadcast'" class="sec-field check-field">
             <span>公告置顶</span>
             <label class="check-label">
-              <input v-model="form.isPinned" type="checkbox" />
+              <AdminCheckbox v-model="form.isPinned" />
               置顶在用户系统通知最顶部
             </label>
           </div>
@@ -264,11 +264,11 @@
             <div v-if="pickedUsers.length" class="picker-chips">
               <span v-for="u in pickedUsers" :key="u.id" class="picker-chip">
                 {{ u.username }}<em>#{{ u.id }}</em>
-                <button type="button" :aria-label="`移除 ${u.username}`" @click="unpickUser(u.id)">×</button>
+                <AdminButton type="button" :aria-label="`移除 ${u.username}`" @click="unpickUser(u.id)">×</AdminButton>
               </span>
             </div>
             <div class="picker-input-wrap">
-              <input
+              <AdminInput
                 v-model="userQuery"
                 type="search"
                 class="ad-input"
@@ -309,7 +309,7 @@
                         <span class="pu-name">{{ u.username }}</span>
                         <span class="pu-meta">#{{ u.id }} · {{ u.email || '无邮箱' }} · {{ u.status === 'active' ? '正常' : '已停用' }}</span>
                       </span>
-                      <span v-if="pickedIds.includes(u.id)" class="pu-check" aria-hidden="true">✓</span>
+                      <IslandIcon v-if="pickedIds.includes(u.id)" name="Check" :size="16" class="pu-check" aria-hidden="true" />
                     </li>
                     <li v-if="!userResults.length" class="picker-empty">
                       没有匹配用户，换个关键词，或手动输入用户 ID
@@ -318,17 +318,17 @@
                 </ul>
                 <div class="picker-menu-foot">
                   <span>已选 {{ pickedUsers.length }} 人</span>
-                  <button type="button" class="picker-done" @click="closePicker">完成</button>
+                  <AdminButton type="button" class="picker-done" @click="closePicker">完成</AdminButton>
                 </div>
               </div>
             </div>
-            <button
+            <AdminButton
               v-if="!manualIdOpen"
               type="button"
               class="picker-manual-toggle"
               @click="manualIdOpen = true"
-            >找不到用户？手动输入 ID</button>
-            <input
+            >找不到用户？手动输入 ID</AdminButton>
+            <AdminInput
               v-else
               v-model="form.userIdsText"
               type="text"
@@ -344,7 +344,7 @@
 
         <label class="sec-field">
           <span>通知标题</span>
-          <input
+          <AdminInput
             v-model="form.title"
             type="text"
             class="ad-input"
@@ -369,7 +369,7 @@
         <div class="form-row-2">
           <label class="sec-field">
             <span>跳转路径（可选）</span>
-            <input
+            <AdminInput
               v-model="form.actionUrl"
               type="text"
               class="ad-input"
@@ -378,7 +378,7 @@
           </label>
           <label class="sec-field">
             <span>跳转按钮文案（可选）</span>
-            <input
+            <AdminInput
               v-model="form.actionLabel"
               type="text"
               class="ad-input"
@@ -387,20 +387,20 @@
           </label>
         </div>
         <div class="action-presets" role="group" aria-label="常用跳转目标">
-          <button
+          <AdminButton
             v-for="p in ACTION_PRESETS"
             :key="p.url"
             type="button"
             class="action-chip"
             :class="{ active: form.actionUrl === p.url }"
             @click="applyActionPreset(p)"
-          >{{ p.name }}</button>
-          <button v-if="form.actionUrl" type="button" class="action-chip action-chip--clear" @click="clearActionPreset">清除跳转</button>
+          >{{ p.name }}</AdminButton>
+          <AdminButton v-if="form.actionUrl" type="button" class="action-chip action-chip--clear" @click="clearActionPreset">清除跳转</AdminButton>
         </div>
 
         <div v-if="form.scope === 'direct'" class="email-opt-box">
           <label class="check-label">
-            <input v-model="form.sendEmail" type="checkbox" />
+            <AdminCheckbox v-model="form.sendEmail" />
             <span>同步发送至目标用户注册邮箱</span>
           </label>
           <p class="email-opt-hint">若目标用户已封禁或已注销（无法登录系统），不勾选也会自动通过邮箱兜底送达。</p>
@@ -408,15 +408,15 @@
       </form>
 
       <template #footer>
-        <button type="button" class="btn-ghost" @click="composerOpen = false">取消</button>
-        <button
+        <AdminButton type="button" class="btn-ghost" @click="composerOpen = false">取消</AdminButton>
+        <AdminButton
           type="submit"
           form="notif-composer-form"
           class="btn-primary"
           :disabled="sending"
         >
           {{ sending ? '发送中...' : form.scope === 'broadcast' ? '立即发布公告' : '立即发送通知' }}
-        </button>
+        </AdminButton>
       </template>
     </AdminDrawer>
 
@@ -435,6 +435,11 @@ import AdminDrawer from './AdminDrawer.vue'
 import { resolveAvatar } from '@/utils/avatar'
 import { showConfirm } from '@/utils/dialog'
 import toast from '@/utils/toast'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminCheckbox from '@/components/admin/AdminCheckbox.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
+import IslandIcon from '@/components/island/IslandIcon.vue'
 
 const ACTION_PRESETS = [
   { name: '个人中心', url: '/profile', label: '前往个人中心' },

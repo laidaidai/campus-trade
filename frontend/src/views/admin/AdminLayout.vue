@@ -1,5 +1,5 @@
 <template>
-  <div ref="shellEl" class="admin-shell" :class="{ 'is-collapsed': collapsed }" :style="accentVars" :data-admin-theme="theme">
+  <div ref="shellEl" class="admin-shell" :class="{ 'is-collapsed': collapsed }" :style="accentVars" :data-admin-theme="theme" :data-admin-density="density">
     <!-- 左侧导航：230px 白色侧栏，支持折叠到图标轨 -->
     <aside class="admin-sidebar" aria-label="管理后台导航">
       <router-link to="/admin" class="side-brand" :title="'校园交易 · 运营后台'">
@@ -11,8 +11,8 @@
       </router-link>
 
       <nav class="side-nav" aria-label="后台菜单">
-        <template v-for="group in navGroups" :key="group.label">
-          <p class="side-label">{{ group.label }}</p>
+        <template v-for="group in navGroups" :key="group.label || 'top'">
+          <p v-if="group.label" class="side-label">{{ group.label }}</p>
           <router-link
             v-for="item in group.items"
             :key="item.to"
@@ -22,9 +22,7 @@
             :title="item.label"
           >
             <span class="side-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path :d="item.icon" />
-              </svg>
+              <IslandIcon :name="item.icon" :size="20" />
             </span>
             <span class="side-text">{{ item.label }}</span>
           </router-link>
@@ -33,9 +31,7 @@
 
       <div class="side-bottom">
         <router-link to="/" class="side-return" :title="'回到主站'">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 11.5 12 4l9 7.5M5 10v10h14V10" />
-          </svg>
+          <IslandIcon name="Home" :size="18" />
           <span>回到主站</span>
         </router-link>
         <div class="side-account">
@@ -51,21 +47,21 @@
     <div class="admin-body">
       <header class="admin-topbar">
         <div class="topbar-left">
-          <button type="button" class="topbar-btn nav-toggle" aria-label="打开后台导航" title="打开后台导航" @click="toggleMenu">
+          <AdminButton type="button" class="topbar-btn nav-toggle" aria-label="打开后台导航" title="打开后台导航" @click="toggleMenu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
-          </button>
-          <button type="button" class="topbar-btn" aria-label="刷新当前页" title="刷新当前页" @click="refreshPage">
+          </AdminButton>
+          <AdminButton type="button" class="topbar-btn" aria-label="刷新当前页" title="刷新当前页" @click="refreshPage">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
             </svg>
-          </button>
-          <button type="button" class="topbar-btn topbar-grid-btn" aria-label="快捷入口" title="快捷入口" @click="toggleQuick">
+          </AdminButton>
+          <AdminButton type="button" class="topbar-btn topbar-grid-btn" aria-label="快捷入口" title="快捷入口" @click="toggleQuick">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="4" y="4" width="6" height="6" rx="1.2" /><rect x="14" y="4" width="6" height="6" rx="1.2" /><rect x="4" y="14" width="6" height="6" rx="1.2" /><rect x="14" y="14" width="6" height="6" rx="1.2" />
             </svg>
-          </button>
+          </AdminButton>
           <nav class="topbar-crumb" aria-label="面包屑">
             <router-link to="/admin">运营后台</router-link>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -81,7 +77,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
             </svg>
-            <input
+            <AdminInput
               ref="searchInput"
               v-model.trim="searchQuery"
               type="search"
@@ -95,7 +91,7 @@
             />
             <kbd>⌘ K</kbd>
             <div v-if="searchFocused && searchQuery" class="search-pop">
-              <button
+              <AdminButton
                 v-for="(item, idx) in searchResults"
                 :key="item.to"
                 type="button"
@@ -108,12 +104,12 @@
                 </span>
                 <span>{{ item.label }}</span>
                 <small>{{ item.group }}</small>
-              </button>
+              </AdminButton>
               <p v-if="!searchResults.length" class="search-empty">没有匹配的菜单</p>
             </div>
           </div>
 
-          <button
+          <AdminButton
             v-if="exporter"
             type="button"
             class="topbar-btn"
@@ -126,21 +122,21 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
             </svg>
-          </button>
+          </AdminButton>
           <router-link to="/admin/notifications" class="topbar-btn" aria-label="系统消息与公告" title="系统消息与公告">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
           </router-link>
-          <button type="button" class="topbar-btn" :aria-label="isFullscreen ? '退出全屏' : '全屏'" :title="isFullscreen ? '退出全屏' : '全屏'" @click="toggleFullscreen">
+          <AdminButton type="button" class="topbar-btn" :aria-label="isFullscreen ? '退出全屏' : '全屏'" :title="isFullscreen ? '退出全屏' : '全屏'" @click="toggleFullscreen">
             <svg v-if="!isFullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
             </svg>
             <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3" />
             </svg>
-          </button>
-          <button
+          </AdminButton>
+          <AdminButton
             type="button"
             class="topbar-btn"
             :class="{ 'is-active': themeOpen }"
@@ -151,18 +147,18 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
             </svg>
-          </button>
-          <button type="button" class="topbar-btn" :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到夜间模式'" :title="theme === 'dark' ? '切换到浅色模式' : '切换到夜间模式'" @click="toggleTheme">
+          </AdminButton>
+          <AdminButton type="button" class="topbar-btn" :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到夜间模式'" :title="theme === 'dark' ? '切换到浅色模式' : '切换到夜间模式'" @click="toggleTheme">
             <svg v-if="theme === 'dark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
             <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
-          </button>
+          </AdminButton>
 
           <div ref="accountBox" class="account">
-            <button type="button" class="account-trigger" :aria-expanded="accountOpen" aria-label="账号菜单" @click="accountOpen = !accountOpen; quickOpen = false">
+            <AdminButton type="button" class="account-trigger" :aria-expanded="accountOpen" aria-label="账号菜单" @click="accountOpen = !accountOpen; quickOpen = false">
               <span class="account-avatar" aria-hidden="true">{{ adminInitial }}</span>
               <span class="account-meta">
                 <b>{{ adminName }}</b>
@@ -171,7 +167,7 @@
               <svg class="account-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m7 10 5 5 5-5" />
               </svg>
-            </button>
+            </AdminButton>
             <div v-if="accountOpen" class="account-pop">
               <div class="account-pop-head">
                 <span class="account-avatar account-avatar--lg" aria-hidden="true">{{ adminInitial }}</span>
@@ -180,18 +176,18 @@
               <router-link to="/admin/settings" class="account-row" @click="accountOpen = false">系统设置</router-link>
               <router-link to="/admin/logs" class="account-row" @click="accountOpen = false">操作日志</router-link>
               <router-link to="/" class="account-row" @click="accountOpen = false">回到主站</router-link>
-              <button type="button" class="account-row is-danger" @click="logout">退出登录</button>
+              <AdminButton type="button" class="account-row is-danger" @click="logout">退出登录</AdminButton>
             </div>
           </div>
         </div>
 
         <!-- 快捷入口 -->
         <div v-if="quickOpen" class="quick-pop">
-          <div class="quick-head"><b>快捷入口</b><button type="button" aria-label="关闭快捷入口" @click="quickOpen = false">×</button></div>
+          <div class="quick-head"><b>快捷入口</b><AdminButton type="button" aria-label="关闭快捷入口" @click="quickOpen = false">×</AdminButton></div>
           <div class="quick-grid">
             <router-link v-for="item in quickLinks" :key="item.to" :to="item.to" class="quick-item" @click="quickOpen = false">
               <span class="quick-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="item.icon" /></svg>
+                <IslandIcon :name="item.icon" :size="20" />
               </span>
               <span>{{ item.label }}</span>
             </router-link>
@@ -201,7 +197,7 @@
 
       <!-- 工作页签 -->
       <div v-if="showTabs" class="work-tabs" aria-label="已打开页面">
-        <button
+        <AdminButton
           v-for="tab in workTabs"
           :key="tab.path"
           type="button"
@@ -212,13 +208,13 @@
           <span class="work-tab-dot" aria-hidden="true"></span>
           <span>{{ tab.label }}</span>
           <span v-if="tab.closable" class="work-tab-close" title="关闭页签" @click.stop="closeTab(tab)">×</span>
-        </button>
+        </AdminButton>
         <span class="work-tabs-spacer"></span>
-        <button type="button" class="work-tabs-more" aria-label="关闭其他页签" title="关闭其他页签" @click="closeOtherTabs">
+        <AdminButton type="button" class="work-tabs-more" aria-label="关闭其他页签" title="关闭其他页签" @click="closeOtherTabs">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h10" />
           </svg>
-        </button>
+        </AdminButton>
       </div>
 
       <main ref="mainEl" class="admin-main">
@@ -229,18 +225,18 @@
     <!-- 窄屏导航面板 -->
     <transition name="sheet">
       <div v-if="mobileMenuOpen" id="admin-mobile-sheet" class="admin-sheet">
-        <button type="button" class="sheet-scrim" aria-label="关闭菜单" @click="mobileMenuOpen = false"></button>
+        <AdminButton type="button" class="sheet-scrim" aria-label="关闭菜单" @click="mobileMenuOpen = false"></AdminButton>
         <div class="sheet-panel" role="dialog" aria-label="管理后台导航">
           <div class="sheet-head">
             <router-link to="/admin" class="sheet-brand" @click="mobileMenuOpen = false">
               <span class="brand-mark" aria-hidden="true">易</span>
               <span><b>校园交易</b><small>运营后台</small></span>
             </router-link>
-            <button type="button" class="sheet-close" aria-label="关闭菜单" @click="mobileMenuOpen = false">×</button>
+            <AdminButton type="button" class="sheet-close" aria-label="关闭菜单" @click="mobileMenuOpen = false">×</AdminButton>
           </div>
           <nav class="sheet-grid">
-            <template v-for="group in navGroups" :key="group.label">
-              <p class="sheet-group-label">{{ group.label }}</p>
+            <template v-for="group in navGroups" :key="group.label || 'top'">
+              <p class="sheet-group-label">{{ group.label || '总览' }}</p>
               <router-link
                 v-for="item in group.items"
                 :key="item.to"
@@ -250,14 +246,14 @@
                 @click="mobileMenuOpen = false"
               >
                 <span class="sheet-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="item.icon" /></svg>
+                  <IslandIcon :name="item.icon" :size="20" />
                 </span>
                 <span>{{ item.label }}</span>
               </router-link>
             </template>
           </nav>
           <div class="sheet-quick">
-            <button type="button" class="sheet-quick-btn" @click="refreshPage(); mobileMenuOpen = false">刷新</button>
+            <AdminButton type="button" class="sheet-quick-btn" @click="refreshPage(); mobileMenuOpen = false">刷新</AdminButton>
             <router-link to="/" class="sheet-quick-btn" @click="mobileMenuOpen = false">回到主站</router-link>
           </div>
         </div>
@@ -267,41 +263,41 @@
     <!-- 主题与界面设置面板 -->
     <transition name="theme-sheet">
       <div v-if="themeOpen" class="theme-layer">
-        <button type="button" class="theme-scrim" aria-label="关闭主题设置" @click="themeOpen = false"></button>
+        <AdminButton type="button" class="theme-scrim" aria-label="关闭主题设置" @click="themeOpen = false"></AdminButton>
         <aside class="theme-panel" role="dialog" aria-modal="true" aria-label="主题与界面设置">
           <header class="theme-head">
             <div>
               <b>主题设置</b>
               <span>实时预览，自动保存到本机</span>
             </div>
-            <button type="button" class="theme-close" aria-label="关闭主题设置" @click="themeOpen = false">×</button>
+            <AdminButton type="button" class="theme-close" aria-label="关闭主题设置" @click="themeOpen = false">×</AdminButton>
           </header>
 
           <div class="theme-body">
             <section class="tp-section">
               <div class="tp-section-head"><b>界面模式</b><span>{{ theme === 'dark' ? '深色' : '浅色' }}</span></div>
               <div class="tp-mode-grid">
-                <button type="button" class="tp-mode" :class="{ active: theme === 'light' }" @click="setTheme('light')">
+                <AdminButton type="button" class="tp-mode" :class="{ active: theme === 'light' }" @click="setTheme('light')">
                   <span class="tp-mode-preview is-light" aria-hidden="true">
                     <i class="tp-mini-side"></i>
                     <i class="tp-mini-main"><em></em><em></em></i>
                   </span>
                   <b>浅色</b>
-                </button>
-                <button type="button" class="tp-mode" :class="{ active: theme === 'dark' }" @click="setTheme('dark')">
+                </AdminButton>
+                <AdminButton type="button" class="tp-mode" :class="{ active: theme === 'dark' }" @click="setTheme('dark')">
                   <span class="tp-mode-preview is-dark" aria-hidden="true">
                     <i class="tp-mini-side"></i>
                     <i class="tp-mini-main"><em></em><em></em></i>
                   </span>
                   <b>深色</b>
-                </button>
+                </AdminButton>
               </div>
             </section>
 
             <section class="tp-section">
               <div class="tp-section-head"><b>主题色</b><span>{{ accentPreset.label }}</span></div>
               <div class="tp-swatches" role="radiogroup" aria-label="主题色">
-                <button
+                <AdminButton
                   v-for="item in ACCENTS"
                   :key="item.id"
                   type="button"
@@ -315,7 +311,7 @@
                   @click="setAccent(item.id)"
                 >
                   <svg v-if="accentKey === item.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
-                </button>
+                </AdminButton>
               </div>
               <p class="tp-accent-note">强调色同步到按钮、选中态与图表主序列；状态色保持不变。</p>
             </section>
@@ -325,7 +321,7 @@
                 <b>工作页签</b>
                 <span>显示已打开页面的快捷切换条</span>
               </div>
-              <button
+              <AdminButton
                 type="button"
                 class="tp-switch"
                 :class="{ on: showTabs }"
@@ -335,12 +331,35 @@
                 @click="showTabs = !showTabs; persistAppearance()"
               >
                 <i></i>
-              </button>
+              </AdminButton>
+            </section>
+
+            <section class="tp-section tp-switch-row">
+              <div>
+                <b>表格密度</b>
+                <span>紧凑档一屏多看几行，舒适档更松弛</span>
+              </div>
+              <div class="tp-seg" role="radiogroup" aria-label="表格密度">
+                <AdminButton
+                  type="button"
+                  :class="{ active: density === 'comfortable' }"
+                  role="radio"
+                  :aria-checked="density === 'comfortable'"
+                  @click="setDensity('comfortable')"
+                >舒适</AdminButton>
+                <AdminButton
+                  type="button"
+                  :class="{ active: density === 'compact' }"
+                  role="radio"
+                  :aria-checked="density === 'compact'"
+                  @click="setDensity('compact')"
+                >紧凑</AdminButton>
+              </div>
             </section>
           </div>
 
           <footer class="theme-foot">
-            <button type="button" class="tp-reset" @click="resetAppearance">恢复默认</button>
+            <AdminButton type="button" class="tp-reset" @click="resetAppearance">恢复默认</AdminButton>
             <span>设置仅保存在当前浏览器</span>
           </footer>
         </aside>
@@ -353,8 +372,11 @@
 import { ref, computed, provide, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { exportCsv } from '@/api/admin'
+import IslandIcon from '@/components/island/IslandIcon.vue'
 import { useUserStore } from '@/stores/user'
 import toast from '@/utils/toast'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
 
 const THEME_KEY = 'campus_admin_theme'
 const COLLAPSE_KEY = 'campus_admin_collapsed'
@@ -367,13 +389,12 @@ const mainEl = ref(null)
 /* ---------- 主题：单一靛蓝 + 昼夜双模 ---------- */
 const APPEARANCE_KEY = 'campus_admin_appearance'
 const ACCENT_KEY = 'campus_admin_accent'
+const DENSITY_KEY = 'campus_admin_density'
 const ACCENTS = [
-  { id: 'indigo', label: '靛蓝', swatch: '#6366f1', light: { main: '#6366f1', alt: '#818cf8', ink: '#4f46e5', soft: 10, line: 22 }, dark: { main: '#8b7bff', alt: '#a99cff', ink: '#b7acff', soft: 16, line: 34 } },
-  { id: 'blue', label: '海蓝', swatch: '#2563eb', light: { main: '#2563eb', alt: '#60a5fa', ink: '#1d4ed8', soft: 10, line: 22 }, dark: { main: '#5b9dff', alt: '#8cc0ff', ink: '#b6d5ff', soft: 16, line: 34 } },
-  { id: 'cyan', label: '天青', swatch: '#0e7490', light: { main: '#0e7490', alt: '#22d3ee', ink: '#0e7490', soft: 10, line: 24 }, dark: { main: '#35d6c4', alt: '#6be8dc', ink: '#9ff4ea', soft: 16, line: 34 } },
-  { id: 'emerald', label: '青绿', swatch: '#047857', light: { main: '#047857', alt: '#34d399', ink: '#047857', soft: 10, line: 24 }, dark: { main: '#3ddc97', alt: '#74eeb8', ink: '#a6f6d1', soft: 16, line: 34 } },
-  { id: 'amber', label: '琥珀', swatch: '#b45309', light: { main: '#b45309', alt: '#f59e0b', ink: '#b45309', soft: 12, line: 26 }, dark: { main: '#ffc24d', alt: '#ffdb8f', ink: '#ffe6b5', soft: 18, line: 38 } },
-  { id: 'rose', label: '玫红', swatch: '#be123c', light: { main: '#be123c', alt: '#fb7185', ink: '#be123c', soft: 10, line: 24 }, dark: { main: '#ff6b8a', alt: '#ff9db5', ink: '#ffbfd0', soft: 16, line: 36 } }
+  { id: 'mint', label: '薄荷', swatch: '#19c8b9', light: { main: '#11a89b', alt: '#3dd4c6', ink: '#0b7d74', soft: 12, line: 28 }, dark: { main: '#3dd4c6', alt: '#7ee8dd', ink: '#a6f6ee', soft: 18, line: 38 } },
+  { id: 'sea', label: '海盐', swatch: '#3f8fbf', light: { main: '#3f8fbf', alt: '#6fb7d9', ink: '#2f7196', soft: 12, line: 28 }, dark: { main: '#7cc7e8', alt: '#a8dcf2', ink: '#c8ecfa', soft: 18, line: 38 } },
+  { id: 'coral', label: '珊瑚', swatch: '#d96a58', light: { main: '#d96a58', alt: '#ef9a8b', ink: '#b04c3d', soft: 12, line: 28 }, dark: { main: '#ef9a8b', alt: '#f6bdb3', ink: '#ffd8d1', soft: 18, line: 38 } },
+  { id: 'kelp', label: '苔绿', swatch: '#6f9b57', light: { main: '#6f9b57', alt: '#93bd7b', ink: '#537a3f', soft: 12, line: 28 }, dark: { main: '#a3c98a', alt: '#c2deae', ink: '#dff2d0', soft: 18, line: 38 } }
 ]
 const loadSavedTheme = () => {
   try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' }
@@ -387,8 +408,11 @@ const loadTabs = () => {
 const loadAccent = () => {
   try {
     const saved = localStorage.getItem(ACCENT_KEY)
-    return ACCENTS.some((a) => a.id === saved) ? saved : 'indigo'
-  } catch { return 'indigo' }
+    return ACCENTS.some((a) => a.id === saved) ? saved : 'mint'
+  } catch { return 'mint' }
+}
+const loadDensity = () => {
+  try { return localStorage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable' } catch { return 'comfortable' }
 }
 const theme = ref(loadSavedTheme())
 const accentKey = ref(loadAccent())
@@ -408,12 +432,18 @@ const accentVars = computed(() => {
 })
 const themeOpen = ref(false)
 const showTabs = ref(loadTabs())
+const density = ref(loadDensity())
 provide('adminTheme', theme)
 
 const persistAppearance = () => {
   try {
     localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ tabs: showTabs.value }))
   } catch { /* ignore */ }
+}
+
+const setDensity = (value) => {
+  density.value = value === 'compact' ? 'compact' : 'comfortable'
+  try { localStorage.setItem(DENSITY_KEY, density.value) } catch { /* ignore */ }
 }
 
 const setTheme = (value) => {
@@ -440,8 +470,9 @@ watch(showTabs, persistAppearance)
 
 const resetAppearance = () => {
   showTabs.value = true
-  setAccent('indigo')
+  setAccent('mint')
   setTheme('light')
+  setDensity('comfortable')
   toast.success('已恢复默认外观')
 }
 
@@ -518,31 +549,34 @@ watch(() => route.fullPath, () => {
 })
 
 /* ---------- 导航 ---------- */
-const primaryNav = [
-  { to: '/admin', label: '工作台', exact: true, icon: 'M4 20h16M4 20V9m5 11V4m5 16v-7m5 7V7' },
-  { to: '/admin/users', label: '用户管理', icon: 'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm12 10v-2a4 4 0 0 0-3-3.9M15 3.1a4 4 0 0 1 0 7.8' },
-  { to: '/admin/products', label: '商品管理', icon: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6ZM3 6h18M16 10a4 4 0 0 1-8 0' },
-  { to: '/admin/orders', label: '订单管理', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6ZM14 2v6h6M8 13h8M8 17h5' },
-  { to: '/admin/disputes', label: '纠纷处理', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10ZM12 8v5M12 16h.01' },
-  { to: '/admin/trust', label: '信用申诉', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10ZM9 12l2 2 4-4' },
-  { to: '/admin/reviews', label: '评价治理', icon: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z' },
-  { to: '/admin/messages', label: '消息监管', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z' },
-  { to: '/admin/feedback', label: '用户反馈', icon: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z' }
-]
+const nav = {
+  dashboard: { to: '/admin', label: '工作台', exact: true, icon: 'Dashboard' },
+  orders: { to: '/admin/orders', label: '订单管理', icon: 'Orders' },
+  products: { to: '/admin/products', label: '商品管理', icon: 'Products' },
+  users: { to: '/admin/users', label: '用户管理', icon: 'Users' },
+  disputes: { to: '/admin/disputes', label: '纠纷处理', icon: 'Disputes' },
+  trust: { to: '/admin/trust', label: '信用申诉', icon: 'Trust' },
+  reviews: { to: '/admin/reviews', label: '评价治理', icon: 'Reviews' },
+  messages: { to: '/admin/messages', label: '消息监管', icon: 'Messages' },
+  notifications: { to: '/admin/notifications', label: '公告通知', icon: 'Notifications' },
+  feedback: { to: '/admin/feedback', label: '用户反馈', icon: 'Feedback' },
+  categories: { to: '/admin/categories', label: '类目管理', icon: 'Categories' },
+  files: { to: '/admin/files', label: '文件管理', icon: 'Files' },
+  ai: { to: '/admin/ai', label: 'AI 引擎', icon: 'AI' },
+  settings: { to: '/admin/settings', label: '系统设置', icon: 'Settings' },
+  logs: { to: '/admin/logs', label: '操作日志', icon: 'Logs' }
+}
 
-const secondaryNav = [
-  { to: '/admin/categories', label: '类目管理', icon: 'M20.59 13.41 12 22l-9-9V4a1 1 0 0 1 1-1h9l8.59 8.59a2 2 0 0 1 0 2.82ZM7.5 7.5h.01' },
-  { to: '/admin/notifications', label: '公告通知', icon: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0' },
-  { to: '/admin/files', label: '文件管理', icon: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v11ZM8.5 13.5l2.5 3 3.5-4.5 3.5 4.5' },
-  { to: '/admin/ai', label: 'AI 引擎', icon: 'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z' },
-  { to: '/admin/settings', label: '系统设置', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z' },
-  { to: '/admin/logs', label: '操作日志', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' }
-]
+/* 分组按使用频率排：单列的「工作台」放最前，日常处理在前，治理与触达居中，配置与审计收在最后 */
+const navGroups = computed(() => [
+  { label: '', items: [nav.dashboard] },
+  { label: '日常运营', items: [nav.orders, nav.products, nav.users] },
+  { label: '治理与触达', items: [nav.disputes, nav.trust, nav.reviews, nav.messages, nav.notifications, nav.feedback] },
+  { label: '配置与审计', items: [nav.categories, nav.files, nav.ai, nav.settings, nav.logs] }
+])
 
-const navGroups = [
-  { label: '运营工作台', items: primaryNav },
-  { label: '配置与审计', items: secondaryNav }
-]
+const primaryNav = [nav.dashboard, nav.orders, nav.products, nav.users, nav.disputes, nav.trust, nav.reviews, nav.messages, nav.notifications, nav.feedback]
+const secondaryNav = [nav.categories, nav.files, nav.ai, nav.settings, nav.logs]
 
 const navItems = [...primaryNav, ...secondaryNav]
 const isActive = (item) => (item.exact ? route.path === item.to : route.path.startsWith(item.to))
@@ -551,15 +585,8 @@ const currentNavLabel = computed(() => navItems.find((it) => isActive(it))?.labe
 const pageSub = ref('')
 
 const quickLinks = [
-  { label: '用户管理', to: '/admin/users', icon: primaryNav[1].icon },
-  { label: '商品审核', to: '/admin/products', icon: primaryNav[2].icon },
-  { label: '订单查询', to: '/admin/orders', icon: primaryNav[3].icon },
-  { label: '纠纷处理', to: '/admin/disputes', icon: primaryNav[4].icon },
-  { label: '用户反馈', to: '/admin/feedback', icon: primaryNav[8].icon },
-  { label: '公告通知', to: '/admin/notifications', icon: secondaryNav[1].icon },
-  { label: '操作日志', to: '/admin/logs', icon: secondaryNav[5].icon },
-  { label: '系统设置', to: '/admin/settings', icon: secondaryNav[4].icon }
-]
+  nav.users, nav.products, nav.orders, nav.disputes, nav.feedback, nav.notifications, nav.logs, nav.settings
+].map((item) => ({ label: item.label, to: item.to, icon: item.icon }))
 
 const searchResults = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -631,7 +658,8 @@ const doExport = async () => {
 const logout = () => {
   accountOpen.value = false
   userStore.logout()
-  router.push('/login')
+  // 登录页路由是 /auth（name: Auth），/login 不存在会落到 404，用 name 跳转
+  router.replace({ name: 'Auth' })
 }
 
 onMounted(() => {
@@ -687,9 +715,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style src="./admin.css"></style>
-<style src="./art-admin.css"></style>
-<style src="./glass-admin.css"></style>
+<style src="./admin-skin.css"></style>
 
 <style scoped>
 /* ============ 侧栏：230px 白色，折叠 64px ============ */

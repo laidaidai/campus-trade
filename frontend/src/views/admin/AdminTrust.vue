@@ -8,14 +8,14 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>复核状态</span>
-          <select v-model="statusFilter" class="filter-select" aria-label="申诉状态筛选" @change="reload(1)">
+          <AdminSelect v-model="statusFilter" class="filter-select" aria-label="申诉状态筛选" @change="reload(1)">
             <option value="pending">待复核</option>
             <option value="approved">已通过</option>
             <option value="rejected">未通过</option>
             <option value="all">全部</option>
-          </select>
+          </AdminSelect>
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
@@ -52,9 +52,9 @@
             </td>
             <td class="muted">{{ formatDate(a.created_at) }}</td>
             <td>
-              <button type="button" class="op-btn" @click.stop="openDetail(a)">
+              <AdminButton type="button" class="op-btn" @click.stop="openDetail(a)">
                 {{ a.appeal_status === 'pending' ? '复核' : '查看' }}
-              </button>
+              </AdminButton>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -70,9 +70,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 条申诉</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -101,18 +101,18 @@
           <div class="review-grid">
             <label class="f-label">
               <span>结论</span>
-              <select v-model="reviewForm.decision" class="filter-select full-w">
+              <AdminSelect v-model="reviewForm.decision" class="filter-select full-w">
                 <option value="approved">通过：恢复信用等级</option>
                 <option value="rejected">驳回：维持当前限制</option>
-              </select>
+              </AdminSelect>
             </label>
             <label v-if="reviewForm.decision === 'approved'" class="f-label">
               <span>恢复至</span>
-              <select v-model="reviewForm.to_level" class="filter-select full-w">
+              <AdminSelect v-model="reviewForm.to_level" class="filter-select full-w">
                 <option value="normal">信用正常</option>
                 <option v-if="detail.current_level === 'dishonest'" value="warned">信用提醒</option>
                 <option v-if="detail.current_level === 'dishonest'" value="restricted">交易受限</option>
-              </select>
+              </AdminSelect>
             </label>
           </div>
           <label class="f-label">
@@ -140,8 +140,8 @@
       <template v-if="detail" #footer>
         <span class="muted">申诉 ID #{{ detail.id }}</span>
         <div class="modal-foot-actions">
-          <button type="button" class="btn-ghost" @click="detail = null">关闭</button>
-          <button
+          <AdminButton type="button" class="btn-ghost" @click="detail = null">关闭</AdminButton>
+          <AdminButton
             v-if="detail.appeal_status === 'pending'"
             type="submit"
             form="appeal-review-form"
@@ -149,7 +149,7 @@
             :disabled="reviewForm.note.trim().length < 5 || saving"
           >
             {{ saving ? '提交中…' : '提交复核' }}
-          </button>
+          </AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -163,6 +163,8 @@ import { getImageUrl } from '@/config'
 import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
 import toast from '@/utils/toast'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const LEVEL_LABEL = { normal: '信用正常', warned: '信用提醒', restricted: '交易受限', dishonest: '失信公示' }
 const LEVEL_DOT = { normal: 'dot--green', warned: 'dot--amber', restricted: 'dot--amber', dishonest: 'dot--red' }

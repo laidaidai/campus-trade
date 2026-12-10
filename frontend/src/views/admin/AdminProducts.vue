@@ -8,24 +8,26 @@
       <form class="head-tools is-filter" @submit.prevent="reload(1)">
         <label class="filter-field">
           <span>商品状态</span>
-          <select v-model="statusFilter" class="filter-select" aria-label="状态筛选" @change="reload(1)">
+          <AdminSelect v-model="statusFilter" class="filter-select" aria-label="状态筛选" @change="reload(1)">
             <option value="all">全部状态</option>
             <option value="available">在售</option>
             <option value="reserved">预留</option>
             <option value="sold">已售</option>
             <option value="removed">已下架</option>
-          </select>
+            <option value="frozen">纠纷冻结</option>
+            <option value="hidden">已被隐藏</option>
+          </AdminSelect>
         </label>
         <label class="filter-field">
           <span>商品类目</span>
-          <select v-model="categoryFilter" class="filter-select" aria-label="类目筛选" @change="reload(1)">
+          <AdminSelect v-model="categoryFilter" class="filter-select" aria-label="类目筛选" @change="reload(1)">
             <option value="all">全部类目</option>
             <option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option>
-          </select>
+          </AdminSelect>
         </label>
         <label class="filter-field is-grow">
           <span>关键词</span>
-          <input
+          <AdminInput
             v-model="search"
             type="search"
             class="search-input"
@@ -33,7 +35,7 @@
             aria-label="搜索商品"
           />
         </label>
-        <div class="filter-actions"><button type="submit" class="btn-primary">查询</button></div>
+        <div class="filter-actions"><AdminButton type="submit" class="btn-primary">查询</AdminButton></div>
       </form>
     </header>
 
@@ -65,34 +67,54 @@
               </div>
             </td>
             <td class="mono">¥{{ formatPrice(p.price) }}</td>
-            <td class="muted">{{ p.category }}</td>
+            <td class="muted">
+              <span class="tag-cell">
+                <IslandIcon :name="categoryIconOf(p.category)" :size="18" />
+                <span>{{ p.category }}</span>
+              </span>
+            </td>
             <td>
               <span class="chip">
                 <i class="dot" :class="PRODUCT_DOT[p.status]" />
                 {{ PRODUCT_LABEL[p.status] || p.status }}
               </span>
+              <span v-if="p.admin_hidden" class="hide-flag" :title="p.admin_hidden_reason || ''">已隐藏</span>
             </td>
             <td class="muted">{{ p.seller_name }}</td>
             <td class="mono">{{ p.view_count }}</td>
             <td class="muted">{{ formatDate(p.created_at) }}</td>
             <td>
               <div class="op-cell">
-                <button type="button" class="op-btn" @click="openDetail(p)">详情</button>
-                <AdminRowMenu v-if="p.status === 'available' || p.status === 'removed'">
-                  <button
+                <AdminButton type="button" class="op-btn" @click="openDetail(p)">详情</AdminButton>
+                <AdminRowMenu>
+                  <AdminButton
                     v-if="p.status === 'available'"
                     type="button"
                     role="menuitem"
                     class="row-menu-item danger"
                     @click="setStatus(p, 'removed')"
-                  >下架</button>
-                  <button
+                  >下架</AdminButton>
+                  <AdminButton
                     v-else-if="p.status === 'removed'"
                     type="button"
                     role="menuitem"
                     class="row-menu-item"
                     @click="setStatus(p, 'available')"
-                  >恢复上架</button>
+                  >恢复上架</AdminButton>
+                  <AdminButton
+                    v-if="!p.admin_hidden && p.status !== 'removed'"
+                    type="button"
+                    role="menuitem"
+                    class="row-menu-item danger"
+                    @click="hideProduct(p)"
+                  >违规隐藏</AdminButton>
+                  <AdminButton
+                    v-else-if="p.admin_hidden"
+                    type="button"
+                    role="menuitem"
+                    class="row-menu-item"
+                    @click="showProduct(p)"
+                  >取消隐藏</AdminButton>
                 </AdminRowMenu>
               </div>
             </td>
@@ -107,9 +129,9 @@
     <footer class="table-foot">
       <span class="muted">共 {{ total }} 件商品</span>
       <div class="pager">
-        <button type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page <= 1" @click="reload(page - 1)">上一页</AdminButton>
         <span class="mono">{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</button>
+        <AdminButton type="button" class="btn-ghost" :disabled="page >= totalPages" @click="reload(page + 1)">下一页</AdminButton>
       </div>
     </footer>
 
@@ -127,6 +149,7 @@
         >
           {{ PRODUCT_LABEL[detail.status] || detail.status }}
         </span>
+        <span v-if="detail.admin_hidden" class="modal-badge modal-badge--danger">已隐藏</span>
       </template>
 
       <template v-if="detail" #header-extra>
@@ -154,11 +177,12 @@
           <div class="drawer-sec">
             <h3>基本信息</h3>
             <div class="kv"><span class="k">标题</span><span class="v plain">{{ detail.title }}</span></div>
-            <div class="kv"><span class="k">成色</span><span class="v plain">{{ CONDITION_LABEL[detail.condition] || detail.condition }}</span></div>
-            <div class="kv"><span class="k">分类</span><span class="v plain">{{ detail.category }}</span></div>
+            <div class="kv"><span class="k">成色</span><span class="v plain"><IslandIcon :name="conditionIconOf(detail.condition)" :size="18" class="tag-ico" />{{ CONDITION_LABEL[detail.condition] || detail.condition }}</span></div>
+            <div class="kv"><span class="k">分类</span><span class="v plain"><IslandIcon :name="categoryIconOf(detail.category)" :size="18" class="tag-ico" />{{ detail.category }}</span></div>
             <div class="kv"><span class="k">浏览 / 收藏</span><span class="v mono">{{ detail.view_count }} / {{ detail.favorite_count }}</span></div>
-            <div class="kv"><span class="k">卖家</span><span class="v plain">{{ detail.seller_name }}（{{ detail.seller_status === 'banned' ? '已封禁' : '正常' }}）</span></div>
+            <div class="kv"><span class="k">卖家</span><span class="v plain">{{ detail.seller_name }}（{{ sellerStatusText(detail.seller_status) }}）</span></div>
             <div class="kv"><span class="k">发布时间</span><span class="v plain mono">{{ formatFull(detail.created_at) }}</span></div>
+            <div v-if="detail.admin_hidden" class="kv"><span class="k">对外可见</span><span class="v plain">已隐藏（{{ detail.admin_hidden_reason || '管理员处理' }}）</span></div>
           </div>
         </div>
       </template>
@@ -166,8 +190,15 @@
       <template v-if="detail" #footer>
         <router-link :to="`/product/${detail.id}`" class="op-btn op-link">打开前台商品页</router-link>
         <div class="modal-foot-actions">
-          <button type="button" class="btn-ghost" @click="warnSeller(detail)">发系统提醒给卖家</button>
-          <button type="button" class="btn-ghost" @click="detail = null">关闭</button>
+          <AdminButton type="button" class="btn-ghost" @click="warnSeller(detail)">发系统提醒给卖家</AdminButton>
+          <AdminButton
+            v-if="!detail.admin_hidden && detail.status !== 'removed'"
+            type="button"
+            class="btn-ghost"
+            @click="hideProduct(detail)"
+          >违规隐藏</AdminButton>
+          <AdminButton v-else-if="detail.admin_hidden" type="button" class="btn-ghost" @click="showProduct(detail)">取消隐藏</AdminButton>
+          <AdminButton type="button" class="btn-ghost" @click="detail = null">关闭</AdminButton>
         </div>
       </template>
     </AdminDrawer>
@@ -176,7 +207,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { listProducts, getProductDetail, setProductStatus, listCategories, notifyUser } from '@/api/admin'
+import { listProducts, getProductDetail, setProductStatus, setProductHidden, listCategories, notifyUser } from '@/api/admin'
 import { showConfirm, showConfirmForm } from '@/utils/dialog'
 import toast from '@/utils/toast'
 import { formatPrice } from '@/utils/price'
@@ -184,6 +215,11 @@ import { getImageUrl } from '@/config'
 import AdminDrawer from './AdminDrawer.vue'
 import AdminTableBar from './AdminTableBar.vue'
 import AdminRowMenu from './AdminRowMenu.vue'
+import IslandIcon from '@/components/island/IslandIcon.vue'
+import { categoryIconOf, conditionIconOf } from '@/config/productTags'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const items = ref([])
 const total = ref(0)
@@ -201,6 +237,8 @@ const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize))
 const PRODUCT_LABEL = { available: '在售', reserved: '预留', sold: '已售', removed: '已下架', frozen: '纠纷冻结' }
 const PRODUCT_DOT = { available: 'dot--green', reserved: 'dot--amber', sold: 'dot--gray', removed: 'dot--red', frozen: 'dot--red' }
 const CONDITION_LABEL = { new: '全新', 'like-new': '几乎全新', good: '轻微使用痕迹', fair: '明显使用痕迹', poor: '较旧' }
+/* 卖家状态三态：注销号的商品对外已隐藏，详情里不能笼统写成「正常」 */
+const sellerStatusText = (s) => (s === 'banned' ? '已封禁' : s === 'deactivated' ? '已注销' : '正常')
 
 const detailImages = computed(() => (Array.isArray(detail.value?.images) ? detail.value.images : []))
 
@@ -323,6 +361,62 @@ const setStatus = async (p, status) => {
   }
 }
 
+/* 违规隐藏：只影响对外可见性，不动交易态，因此已售/预留也能处理 */
+const hideProduct = async (p) => {
+  const res = await showConfirmForm({
+    title: '隐藏商品并通知卖家',
+    message: `隐藏后「${p.title}」不再出现在首页、搜索、收藏与足迹中，但保留交易态与订单、纠纷记录；卖家「${p.seller_name}」会收到含原因的系统消息。`,
+    type: 'danger',
+    confirmText: '隐藏并通知',
+    cancelText: '取消',
+    fields: [
+      {
+        name: 'reason',
+        label: '隐藏原因',
+        type: 'chips',
+        required: true,
+        options: ['违规禁售物品', '站外导流', '虚假信息', '侵权内容', '骚扰或辱骂', '其他']
+      },
+      {
+        name: 'note',
+        label: '补充说明（可选，随通知发送给卖家）',
+        type: 'textarea',
+        maxlength: 200,
+        placeholder: '补充具体问题，便于卖家申诉与整改'
+      }
+    ]
+  })
+  if (!res.ok) return
+  const reason = res.values.note ? `${res.values.reason}：${res.values.note}` : res.values.reason
+  try {
+    await setProductHidden(p.id, true, { reason, notifyUser: true })
+    toast.success('商品已隐藏并已通知卖家')
+    await reload()
+    if (detail.value?.id === p.id) await openDetail(p)
+  } catch (error) {
+    toast.error(error?.response?.data?.error || '隐藏商品失败')
+  }
+}
+
+const showProduct = async (p) => {
+  const ok = await showConfirm({
+    title: '取消隐藏并通知卖家',
+    message: `取消隐藏后「${p.title}」重新对外展示，并通知卖家。确定继续？`,
+    type: 'warning',
+    confirmText: '取消隐藏',
+    cancelText: '保持隐藏'
+  })
+  if (!ok) return
+  try {
+    await setProductHidden(p.id, false, { notifyUser: true })
+    toast.success('商品已恢复公开展示')
+    await reload()
+    if (detail.value?.id === p.id) await openDetail(p)
+  } catch (error) {
+    toast.error(error?.response?.data?.error || '取消隐藏失败')
+  }
+}
+
 const onRefresh = () => reload(1)
 
 onMounted(() => {
@@ -337,6 +431,41 @@ onBeforeUnmount(() => window.removeEventListener('admin:refresh', onRefresh))
 </script>
 
 <style scoped>
+/* 已隐藏：实心砖红底＋米白字，和浅色交易态胶囊一眼分开 */
+.hide-flag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #fff6e8;
+  background: #c94444;
+}
+/* 商品标签图标：分类列 / 详情抽屉共用一套预设（config/productTags.js） */
+.tag-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tag-cell :deep(.island-icon),
+.tag-ico {
+  flex: none;
+}
+.tag-ico {
+  margin-right: 6px;
+  vertical-align: -4px;
+}
+/* 深色后台里图标描边会糊，垫一层奶油底板 */
+[data-admin-theme='dark'] .tag-cell :deep(.island-icon),
+[data-admin-theme='dark'] .tag-ico {
+  padding: 1.5px;
+  border-radius: 6px;
+  background: #f8f0dc;
+}
 .detail-imgs {
   display: flex;
   gap: 8px;

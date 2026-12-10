@@ -47,6 +47,7 @@
         <div class="product-image" @click="goToDetail(product.id)">
           <img :src="getImageUrl(product.images[0])" :alt="product.title" />
           <div v-if="product.status === 'sold'" class="sold-badge">已售出</div>
+          <div v-if="product.admin_hidden" class="hidden-badge" :title="product.admin_hidden_reason || '已被管理员隐藏'">已隐藏</div>
           <!-- 更多操作按钮 -->
           <button 
             class="btn-more" 
@@ -66,6 +67,8 @@
             <button 
               v-if="product.status === 'available'"
               class="menu-item menu-sold"
+              :disabled="Boolean(product.admin_hidden)"
+              :title="product.admin_hidden ? '商品处于管理员隐藏状态，暂不可变更交易状态' : ''"
               @click="markAsSold(product.id)"
             >
               <span class="icon">✓</span>
@@ -98,6 +101,9 @@
         <div class="product-info">
           <h4 class="product-title" @click="goToDetail(product.id)">{{ product.title }}</h4>
           <p class="product-price">¥{{ formatPrice(product.price) }}</p>
+          <p v-if="product.admin_hidden" class="hidden-note">
+            已被管理员隐藏{{ product.admin_hidden_reason ? `：${product.admin_hidden_reason}` : '' }}，其他用户暂时看不到，修改后请联系管理员复核
+          </p>
           <div class="product-meta">
             <span class="meta-item">{{ formatDate(product.created_at) }}</span>
 
@@ -455,6 +461,28 @@ onUnmounted(() => {
 }
 
 .product-image:hover img { opacity: 0.94; }
+
+/* 已隐藏：与「已售出」图章左右分开，砖红实心更醒目 */
+.hidden-badge {
+  position: absolute;
+  /* 右上角是「更多」按钮，避开它的命中区往下放一行 */
+  top: 44px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c94444;
+  color: #fff6e8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.hidden-note {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #a63a2c;
+}
 
 /* 已售出：图章 */
 .sold-badge {

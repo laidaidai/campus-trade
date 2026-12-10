@@ -30,14 +30,14 @@ INSERT IGNORE INTO users (
   username, email, password, avatar, phone, role, status,
   must_change_password, normalized_email
 ) VALUES
-  ('顾星野', 'demo.guxingye@example.invalid',   '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-2.jpg', NULL, 'user', 'active', 1, 'demo.guxingye@example.invalid'),
-  ('林知夏', 'demo.linzhixia@example.invalid',  '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-3.jpg', NULL, 'user', 'active', 1, 'demo.linzhixia@example.invalid'),
-  ('周予安', 'demo.zhouyuan@example.invalid',   '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-4.jpg', NULL, 'user', 'active', 1, 'demo.zhouyuan@example.invalid'),
-  ('陈屿',   'demo.chenyu@example.invalid',     '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-5.jpg', NULL, 'user', 'active', 1, 'demo.chenyu@example.invalid'),
-  ('苏晚',   'demo.suwan@example.invalid',     '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-6.jpg', NULL, 'user', 'active', 1, 'demo.suwan@example.invalid'),
-  ('沈亦舟', 'demo.shenyizhou@example.invalid', '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-7.jpg', NULL, 'user', 'active', 1, 'demo.shenyizhou@example.invalid'),
-  ('江小满', 'demo.jiangxiaoman@example.invalid','$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-8.jpg', NULL, 'user', 'active', 1, 'demo.jiangxiaoman@example.invalid'),
-  ('许一诺', 'demo.xuyinuo@example.invalid',    '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-1.jpg', NULL, 'user', 'active', 1, 'demo.xuyinuo@example.invalid');
+  ('顾星野', 'demo.guxingye@example.invalid',   '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-2.jpg', '13800001001', 'user', 'active', 1, 'demo.guxingye@example.invalid'),
+  ('林知夏', 'demo.linzhixia@example.invalid',  '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-3.jpg', '13800001002', 'user', 'active', 1, 'demo.linzhixia@example.invalid'),
+  ('周予安', 'demo.zhouyuan@example.invalid',   '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-4.jpg', '13800001003', 'user', 'active', 1, 'demo.zhouyuan@example.invalid'),
+  ('陈屿',   'demo.chenyu@example.invalid',     '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-5.jpg', '13800001004', 'user', 'active', 1, 'demo.chenyu@example.invalid'),
+  ('苏晚',   'demo.suwan@example.invalid',     '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-6.jpg', '13800001005', 'user', 'active', 1, 'demo.suwan@example.invalid'),
+  ('沈亦舟', 'demo.shenyizhou@example.invalid', '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-7.jpg', '13800001006', 'user', 'active', 1, 'demo.shenyizhou@example.invalid'),
+  ('江小满', 'demo.jiangxiaoman@example.invalid','$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-8.jpg', '13800001007', 'user', 'active', 1, 'demo.jiangxiaoman@example.invalid'),
+  ('许一诺', 'demo.xuyinuo@example.invalid',    '$2a$12$/KEe/AlsCtJO8nuvnnfyCurhOyAzYcq5RsVd9GljC403ZaWBB79tq', '/uploads/avatars/preset-1.jpg', '13800001008', 'user', 'active', 1, 'demo.xuyinuo@example.invalid');
 
 -- ----------------------------------------------------------------------------
 -- 2. 分类（只补齐演示所需分类，不覆盖已有分类）

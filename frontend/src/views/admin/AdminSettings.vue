@@ -20,10 +20,15 @@
         <div class="flag-grid">
           <label v-for="def in featureDefs" :key="def.key" class="flag-item" :class="{ 'is-off': !featureForm[def.key] }">
             <div class="flag-copy">
-              <b>{{ def.label }}</b>
+              <b>
+                {{ def.label }}
+                <span class="flag-chip" :class="featureForm[def.key] ? 'is-on' : 'is-off'">
+                  {{ featureForm[def.key] ? '已开启' : '已关闭' }}
+                </span>
+              </b>
               <span>{{ def.description }}</span>
             </div>
-            <button
+            <AdminButton
               type="button"
               class="switch"
               role="switch"
@@ -33,14 +38,14 @@
               @click="toggleFlag(def.key)"
             >
               <span class="switch-knob"></span>
-            </button>
+            </AdminButton>
           </label>
         </div>
         <div v-if="featureUpdatedAt" class="muted card-foot">最近更新：{{ formatFull(featureUpdatedAt) }}</div>
         <div v-if="isSuperAdmin" class="card-actions">
-          <button type="button" class="btn-primary" :disabled="featureSaving || !featureDirty" @click="saveFeatures">
+          <AdminButton type="button" class="btn-primary" :disabled="featureSaving || !featureDirty" @click="saveFeatures">
             {{ featureSaving ? '保存中…' : '保存功能开关' }}
-          </button>
+          </AdminButton>
         </div>
         <p v-else class="readonly-note">功能开关仅超级管理员可以修改。</p>
       </section>
@@ -57,23 +62,23 @@
         <div class="reminder-grid">
           <label class="f-label">
             <span>超时阈值（分钟）</span>
-            <input v-model.number="reminderForm.minutes" type="number" min="15" max="1440" class="ad-input" :disabled="!isSuperAdmin" />
+            <AdminInput v-model.number="reminderForm.minutes" type="number" min="15" max="1440" class="ad-input" :disabled="!isSuperAdmin" />
             <small class="field-hint">默认 60 分钟，可设置 15–1440 分钟。</small>
           </label>
           <label class="f-label">
             <span>反馈收件邮箱</span>
-            <input v-model="reminderForm.alertEmails" type="text" class="ad-input" placeholder="留空则发送给全部管理员邮箱" :disabled="!isSuperAdmin" />
+            <AdminInput v-model="reminderForm.alertEmails" type="text" class="ad-input" placeholder="留空则发送给全部管理员邮箱" :disabled="!isSuperAdmin" />
             <small class="field-hint">多个邮箱用逗号分隔；留空时自动取所有 admin / super_admin 的注册邮箱。</small>
           </label>
         </div>
 
         <div class="toggle-row">
           <label class="check-line">
-            <input v-model="reminderForm.feedbackEnabled" type="checkbox" :disabled="!isSuperAdmin" />
+            <AdminCheckbox v-model="reminderForm.feedbackEnabled" :disabled="!isSuperAdmin" />
             <span>用户反馈超时提醒</span>
           </label>
           <label class="check-line">
-            <input v-model="reminderForm.chatEnabled" type="checkbox" :disabled="!isSuperAdmin" />
+            <AdminCheckbox v-model="reminderForm.chatEnabled" :disabled="!isSuperAdmin" />
             <span>站内私信超时提醒</span>
           </label>
         </div>
@@ -82,12 +87,12 @@
           最近巡检：{{ reminderForm.lastRunAt ? formatFull(reminderForm.lastRunAt) : '尚未执行' }}
         </div>
         <div v-if="isSuperAdmin" class="card-actions">
-          <button type="button" class="btn-ghost" :disabled="reminderRunning" @click="runReminders">
+          <AdminButton type="button" class="btn-ghost" :disabled="reminderRunning" @click="runReminders">
             {{ reminderRunning ? '巡检中…' : '立即巡检一次' }}
-          </button>
-          <button type="button" class="btn-primary" :disabled="reminderSaving || !reminderDirty" @click="saveReminders">
+          </AdminButton>
+          <AdminButton type="button" class="btn-primary" :disabled="reminderSaving || !reminderDirty" @click="saveReminders">
             {{ reminderSaving ? '保存中…' : '保存提醒设置' }}
-          </button>
+          </AdminButton>
         </div>
         <p v-else class="readonly-note">提醒设置仅超级管理员可以修改。</p>
       </section>
@@ -114,9 +119,9 @@
           </div>
         </dl>
         <div class="card-actions">
-          <button type="button" class="btn-ghost" :disabled="sweeping" @click="runSweep">
+          <AdminButton type="button" class="btn-ghost" :disabled="sweeping" @click="runSweep">
             {{ sweeping ? '巡检中…' : '立即巡检并提醒' }}
-          </button>
+          </AdminButton>
         </div>
       </section>
 
@@ -132,7 +137,7 @@
           <div class="field-block">
             <span class="field-title">重置后默认密码</span>
             <div class="pwd-row">
-              <input
+              <AdminInput
                 v-model="securityForm.defaultResetPassword"
                 :type="showResetPwd ? 'text' : 'password'"
                 class="ad-input"
@@ -141,10 +146,10 @@
                 placeholder="至少 6 位"
                 :disabled="!isSuperAdmin"
               />
-              <button type="button" class="pwd-action" @click="showResetPwd = !showResetPwd">{{ showResetPwd ? '隐藏' : '显示' }}</button>
+              <AdminButton type="button" class="pwd-action" @click="showResetPwd = !showResetPwd">{{ showResetPwd ? '隐藏' : '显示' }}</AdminButton>
             </div>
             <div class="pwd-row">
-              <input
+              <AdminInput
                 v-model="confirmResetPwd"
                 :type="showResetPwd ? 'text' : 'password'"
                 class="ad-input"
@@ -153,7 +158,7 @@
                 placeholder="再次输入确认"
                 :disabled="!isSuperAdmin"
               />
-              <button type="button" class="pwd-action" @click="generateResetPwd">随机生成</button>
+              <AdminButton type="button" class="pwd-action" @click="generateResetPwd">随机生成</AdminButton>
             </div>
             <p class="pwd-hint" :class="{ 'is-bad': pwdMismatch }">{{ pwdHint }}</p>
           </div>
@@ -161,100 +166,100 @@
           <div class="policy-fields">
             <label class="f-label">
               <span>手机号宽限</span>
-              <select v-model.number="securityForm.phoneGraceDays" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.phoneGraceDays" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![3, 7, 14, 30].includes(Number(securityForm.phoneGraceDays))" :value="securityForm.phoneGraceDays">{{ securityForm.phoneGraceDays }} 天</option>
                 <option :value="3">3 天</option>
                 <option :value="7">7 天</option>
                 <option :value="14">14 天</option>
                 <option :value="30">30 天</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>同 IP 24h 注册上限</span>
-              <select v-model.number="securityForm.maxAccountsPerIp24h" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.maxAccountsPerIp24h" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![1, 3, 5, 10].includes(Number(securityForm.maxAccountsPerIp24h))" :value="securityForm.maxAccountsPerIp24h">{{ securityForm.maxAccountsPerIp24h }} 个</option>
                 <option :value="1">1 个</option>
                 <option :value="3">3 个</option>
                 <option :value="5">5 个</option>
                 <option :value="10">10 个</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>同设备 7 天注册上限</span>
-              <select v-model.number="securityForm.maxAccountsPerDevice7d" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.maxAccountsPerDevice7d" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![1, 2, 3, 5].includes(Number(securityForm.maxAccountsPerDevice7d))" :value="securityForm.maxAccountsPerDevice7d">{{ securityForm.maxAccountsPerDevice7d }} 个</option>
                 <option :value="1">1 个</option>
                 <option :value="2">2 个</option>
                 <option :value="3">3 个</option>
                 <option :value="5">5 个</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>纠纷申诉期</span>
-              <select v-model.number="securityForm.disputeAppealDays" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.disputeAppealDays" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![3, 7, 14, 30].includes(Number(securityForm.disputeAppealDays))" :value="securityForm.disputeAppealDays">{{ securityForm.disputeAppealDays }} 天</option>
                 <option :value="3">3 天</option>
                 <option :value="7">7 天</option>
                 <option :value="14">14 天</option>
                 <option :value="30">30 天</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>裁决履行期</span>
-              <select v-model.number="securityForm.disputeFulfillmentDays" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.disputeFulfillmentDays" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![3, 7, 14, 30].includes(Number(securityForm.disputeFulfillmentDays))" :value="securityForm.disputeFulfillmentDays">{{ securityForm.disputeFulfillmentDays }} 天</option>
                 <option :value="3">3 天</option>
                 <option :value="7">7 天</option>
                 <option :value="14">14 天</option>
                 <option :value="30">30 天</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>交易受限阈值</span>
-              <select v-model.number="securityForm.trustRestrictedLosses" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.trustRestrictedLosses" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![1, 2, 3, 5].includes(Number(securityForm.trustRestrictedLosses))" :value="securityForm.trustRestrictedLosses">{{ securityForm.trustRestrictedLosses }} 次</option>
                 <option :value="1">1 次</option>
                 <option :value="2">2 次</option>
                 <option :value="3">3 次</option>
                 <option :value="5">5 次</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>失信公示阈值</span>
-              <select v-model.number="securityForm.trustDishonestLosses" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.trustDishonestLosses" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![2, 3, 5, 10].includes(Number(securityForm.trustDishonestLosses))" :value="securityForm.trustDishonestLosses">{{ securityForm.trustDishonestLosses }} 次</option>
                 <option :value="2">2 次</option>
                 <option :value="3">3 次</option>
                 <option :value="5">5 次</option>
                 <option :value="10">10 次</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>信用提醒自动恢复</span>
-              <select v-model.number="securityForm.trustRecoveryDays" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.trustRecoveryDays" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![30, 60, 90, 180].includes(Number(securityForm.trustRecoveryDays))" :value="securityForm.trustRecoveryDays">{{ securityForm.trustRecoveryDays }} 天</option>
                 <option :value="30">30 天无新纠纷</option>
                 <option :value="60">60 天无新纠纷</option>
                 <option :value="90">90 天无新纠纷</option>
                 <option :value="180">180 天无新纠纷</option>
-              </select>
+              </AdminSelect>
             </label>
             <label class="f-label">
               <span>双向确认超时提醒</span>
-              <select v-model.number="securityForm.handoverConfirmHours" class="filter-select full-w" :disabled="!isSuperAdmin">
+              <AdminSelect v-model.number="securityForm.handoverConfirmHours" class="filter-select full-w" :disabled="!isSuperAdmin">
                 <option v-if="![24, 48, 72, 168].includes(Number(securityForm.handoverConfirmHours))" :value="securityForm.handoverConfirmHours">{{ securityForm.handoverConfirmHours }} 小时</option>
                 <option :value="24">24 小时</option>
                 <option :value="48">48 小时</option>
                 <option :value="72">72 小时</option>
                 <option :value="168">7 天</option>
-              </select>
+              </AdminSelect>
             </label>
           </div>
 
           <div v-if="isSuperAdmin" class="card-actions">
-            <button type="submit" class="btn-primary" :disabled="savingSecurity">
+            <AdminButton type="submit" class="btn-primary" :disabled="savingSecurity">
               {{ savingSecurity ? '保存中…' : '保存安全策略' }}
-            </button>
+            </AdminButton>
           </div>
         </form>
       </section>
@@ -277,6 +282,10 @@ import {
 } from '@/api/admin'
 import { useUserStore } from '@/stores/user'
 import toast from '@/utils/toast'
+import AdminButton from '@/components/admin/AdminButton.vue'
+import AdminCheckbox from '@/components/admin/AdminCheckbox.vue'
+import AdminInput from '@/components/admin/AdminInput.vue'
+import AdminSelect from '@/components/admin/AdminSelect.vue'
 
 const userStore = useUserStore()
 const isSuperAdmin = computed(() => userStore.userInfo?.role === 'super_admin')
@@ -553,6 +562,21 @@ onMounted(() => {
 .ad-input:focus { background: var(--ad-surface); box-shadow: inset 0 0 0 var(--mg-hair, 1px) var(--ad-accent), 0 0 0 4px color-mix(in srgb, var(--ad-accent) 11%, transparent); }
 .ad-input:disabled { opacity: .7; cursor: not-allowed; }
 .toggle-row { display: flex; gap: 24px; flex-wrap: wrap; }
+
+/* 开关状态用颜色写清楚：开=绿、关=中性，别只靠滑块位置 */
+.flag-copy b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.flag-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.flag-chip.is-on { background: var(--animal-success-bg, #eef7e3); color: var(--animal-success-ink, #4f7f1f); }
+.flag-chip.is-off { background: var(--animal-bg-secondary, #f0e8d8); color: var(--animal-text-secondary, #9f927d); }
 .check-line { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 .risk-list { display: grid; gap: 8px; margin: 0; }
 .risk-list > div { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: calc(10px * var(--mg-rk, 1)); corner-shape: squircle; background: var(--mg-well, var(--ad-surface-soft)); }

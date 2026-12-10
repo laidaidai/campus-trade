@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import * as ProductModel from '../models/productModel';
 import * as DisputeModel from '../models/disputeModel';
+import * as CategoryModel from '../models/categoryModel';
 import * as TrustModel from '../models/trustModel';
 import { UserModel } from '../models/userModel';
 import { assertCanPublish } from '../services/userRestrictionService';
@@ -155,7 +156,7 @@ export const getProductById = async (req: Request, res: Response): Promise<void>
     let product = await ProductModel.getProductById(id);
 
     if (!product && viewerId > 0) {
-      const candidate = await ProductModel.getProductById(id, { includeUnboundSeller: true });
+      const candidate = await ProductModel.getProductById(id, { includeUnboundSeller: true, includeHidden: true });
       if (candidate) {
         if (Number(candidate.seller_id) === viewerId) {
           product = candidate;
@@ -261,6 +262,16 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
+    // 类目以库里为准：停用的类目即使绕过前端也发不上去
+    const publishCategory = await CategoryModel.findActiveCategoryByName(validation.data!.category!);
+    if (!publishCategory) {
+      res.status(400).json({
+        success: false,
+        message: '该商品分类已停用，请重新选择分类'
+      });
+      return;
+    }
+
     const productId = await ProductModel.createProduct({
       title: validation.data!.title!,
       description: validation.data!.description!,
@@ -311,14 +322,24 @@ export const updateProductStatus = async (req: Request, res: Response): Promise<
       return;
     }
 
-    const currentStatus = await ProductModel.getProductStatusForSeller(id, sellerId);
-    if (!currentStatus) {
+    const owned = await ProductModel.getProductOwnedState(id, sellerId);
+    if (!owned) {
       res.status(404).json({
         success: false,
         message: '商品不存在或无权操作'
       });
       return;
     }
+    // 违规隐藏与平台下架是两个口子：隐藏不动交易态，但卖家同样不能自行改回在售
+    if (owned.admin_hidden) {
+      res.status(403).json({
+        success: false,
+        code: 'PRODUCT_HIDDEN',
+        message: '商品因违规被平台隐藏，处理结果以系统消息为准'
+      });
+      return;
+    }
+    const currentStatus = owned.status;
     // 平台下架 / 纠纷冻结 / 已售出的商品不允许卖家自行恢复上架，避免违规商品复活与一物二卖
     if (currentStatus === 'removed') {
       res.status(403).json({
@@ -461,14 +482,30 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    // 编辑页也能提交状态，必须和状态接口同一套守卫，防止已下架/已售商品被改回在售
-    let currentStatus: string | null = null;
-    if (validation.data!.status !== undefined) {
-      currentStatus = await ProductModel.getProductStatusForSeller(id, sellerId);
-      if (!currentStatus) {
-        res.status(404).json({ success: false, message: '商品不存在或无权操作' });
+    // 编辑页也能提交状态与类目，必须和状态接口同一套守卫，防止隐藏/下架/已售商品被改回在售
+    const owned = await ProductModel.getProductOwnedState(id, sellerId);
+    if (!owned) {
+      res.status(404).json({ success: false, message: '商品不存在或无权操作' });
+      return;
+    }
+    if (owned.admin_hidden && validation.data!.status !== undefined) {
+      res.status(403).json({
+        success: false,
+        code: 'PRODUCT_HIDDEN',
+        message: '商品因违规被平台隐藏，修改内容后可联系管理员复核，暂不能变更交易状态'
+      });
+      return;
+    }
+    // 原类目可能已被停用：保持不变可以继续编辑其他字段，改选则必须是启用中的类目
+    if (validation.data!.category && validation.data!.category !== owned.category) {
+      const targetCategory = await CategoryModel.findActiveCategoryByName(validation.data!.category);
+      if (!targetCategory) {
+        res.status(400).json({ success: false, message: '该商品分类已停用，请重新选择分类' });
         return;
       }
+    }
+    const currentStatus = validation.data!.status !== undefined ? owned.status : null;
+    if (currentStatus) {
       if (currentStatus === 'removed') {
         res.status(403).json({ success: false, message: '商品已被平台下架，如需恢复请联系管理员' });
         return;
