@@ -30,13 +30,25 @@
 
 ## 界面预览
 
-以下截图来自本地演示环境，分别覆盖买家浏览、商品详情、卖家发布和后台运营四类核心场景。
+以下截图来自本地演示环境，覆盖买家浏览、商品详情、站内互动、卖家发布与后台运营治理等核心场景。
 
 <p align="center">
   <img src="docs/screenshots/01-home-listing.jpg" alt="Campus Trade 首页" width="420" />
-  <img src="docs/screenshots/02-product-detail.jpg" alt="商品详情页" width="420" />
+  <img src="docs/screenshots/03-product-grid.jpg" alt="商品网格" width="420" />
 </p>
-<p align="center"><sub>首页：品牌主张、搜索入口与商品橱窗</sub>　　<sub>商品详情：价格、成色、卖家与交易入口</sub></p>
+<p align="center"><sub>首页：品牌主张、搜索入口与商品橱窗</sub>　　<sub>商品网格：分类浏览与在售卡片</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/02-product-detail.jpg" alt="商品详情页" width="420" />
+  <img src="docs/screenshots/07-user-homepage.jpg" alt="卖家主页" width="420" />
+</p>
+<p align="center"><sub>商品详情：价格、成色、卖家与交易入口</sub>　　<sub>卖家主页：在售商品与评分</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/14-messages.jpg" alt="站内私信" width="420" />
+  <img src="docs/screenshots/15-favorites.jpg" alt="我的收藏" width="420" />
+</p>
+<p align="center"><sub>站内私信：买家与卖家实时沟通</sub>　　<sub>我的收藏：心仪商品集中管理</sub></p>
 
 <p align="center">
   <img src="docs/screenshots/05-publish.jpg" alt="发布闲置页" width="420" />
@@ -44,7 +56,13 @@
 </p>
 <p align="center"><sub>发布闲置：图片、描述、定价与分类</sub>　　<sub>管理后台：交易、用户、商品与趋势概览</sub></p>
 
-> 更多页面截图（搜索、个人中心、卖家主页、用户/商品/订单管理等）见 `docs/screenshots/` 目录。
+<p align="center">
+  <img src="docs/screenshots/13-admin-disputes.jpg" alt="纠纷处理" width="420" />
+  <img src="docs/screenshots/17-admin-feedback.jpg" alt="用户反馈" width="420" />
+</p>
+<p align="center"><sub>纠纷处理：一单一纠纷与裁决进度</sub>　　<sub>用户反馈：沟通工单跟踪与回复</sub></p>
+
+> 其余页面截图（搜索、个人中心、卖家主页、用户 / 商品 / 订单 / 评价管理等）见 `docs/screenshots/` 目录。
 
 ---
 
@@ -185,11 +203,13 @@ campus-trade/
 │   │   └── server.ts        # 服务入口
 │   ├── database/
 │   │   ├── schema.template.sql   # 纯表结构模板
-│   │   └── seed.demo.sql         # 演示账号与商品
+│   │   ├── seed.demo.sql        # 演示卖家与在售商品
+│   │   └── seed.full-demo.sql    # 全功能演示数据（买家/订单/评价/私信/纠纷等）
 │   ├── uploads/
-│   │   ├── avatars/         # 预设头像
-│   │   ├── demo/products/   # 演示商品图
-│   │   ├── products/        # 用户商品图
+│   │   ├── avatars/         # 卖家 preset-* 与买家 buyer-* 头像
+│   │   ├── products/        # 商品实拍图（seed-*）
+│   │   ├── evidence/        # 交易 / 纠纷凭证图
+│   │   ├── messages/         # 会话图片消息
 │   │   └── incoming/        # 上传临时目录
 │   └── .env.example
 ├── frontend/
@@ -278,6 +298,7 @@ SMTP_PASS=your_smtp_authorization_code
 mysql -uroot -p -e "CREATE DATABASE campus_trade CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 mysql -uroot -p campus_trade < backend/database/schema.template.sql
 mysql -uroot -p campus_trade < backend/database/seed.demo.sql
+mysql -uroot -p campus_trade < backend/database/seed.full-demo.sql
 ```
 
 > `schema.template.sql` 会重建同名表，仅适用于全新数据库。已有数据的数据库不要直接执行。
@@ -370,23 +391,35 @@ npm run dev
 
 ### 演示数据
 
-`backend/database/seed.demo.sql` 包含：
+种子脚本按顺序执行，均为幂等可重复执行：
 
-- 8 个预设角色演示卖家
-- 11 件贴近校园二手场景的演示商品（带本地展示图，位于 `backend/uploads/products/seed-*.jpg`）
-- 演示用分类
-- 幂等可重复执行：每次先清空演示卖家名下商品，再重新注入
+1. `backend/database/seed.demo.sql`：8 个预设角色演示卖家、11 件贴近校园二手场景的演示商品（带本地展示图，位于 `backend/uploads/products/seed-*.jpg`）、演示用分类。
+2. `backend/database/seed.full-demo.sql`：在前者基础上补齐覆盖各业务模块的展示数据——演示买家、收货地址、多状态订单、双向评价、站内私信、收藏、浏览历史、交易凭证、纠纷线程与信用记录、反馈工单。
+
+演示图片统一存放于 `backend/uploads/`：`avatars/`（人物头像）、`products/`（商品实拍图）、`evidence/`（交易 / 纠纷凭证）、`messages/`（会话图片）。
 
 所有演示账号使用 `.invalid` 邮箱，手机号统一为 `1380000xxxx` 占位号（非真实号码），不含真实个人身份信息；带上手机号是为了让演示卖家不被「未绑手机号」巡检自动注销，保证前台长期有在售商品。
 
 ### 手动清理演示数据
 
-重新执行 `seed.demo.sql` 即可重置演示商品；如需彻底移除演示账号：
+重新执行对应种子脚本即可重置演示数据；如需彻底移除演示账号及其关联业务数据，按子表先删的顺序：
 
 ```sql
-DELETE FROM products WHERE seller_id IN (
-  SELECT id FROM users WHERE email LIKE '%@example.invalid'
-);
+-- 先删业务子表（按演示买家 / 卖家隔离），再删演示用户
+DELETE FROM feedback_messages WHERE ticket_id IN (SELECT id FROM feedback_tickets WHERE contact_email LIKE 'b_%@example.invalid');
+DELETE FROM feedback_tickets WHERE contact_email LIKE 'b_%@example.invalid';
+DELETE FROM order_dispute_messages WHERE dispute_id IN (SELECT id FROM order_disputes);
+DELETE FROM order_disputes;
+DELETE FROM user_trust_events;
+DELETE FROM order_evidence;
+DELETE FROM reviews;
+DELETE FROM messages;
+DELETE FROM conversations;
+DELETE FROM favorites;
+DELETE FROM view_history;
+DELETE FROM user_addresses;
+DELETE FROM orders;
+DELETE FROM products WHERE seller_id IN (SELECT id FROM users WHERE email LIKE '%@example.invalid');
 DELETE FROM users WHERE email LIKE '%@example.invalid';
 ```
 

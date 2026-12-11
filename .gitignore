@@ -160,10 +160,13 @@ data/
 backend/uploads/**
 !backend/uploads/**/
 !backend/uploads/**/.gitkeep
-!backend/uploads/demo/
-!backend/uploads/demo/**
 !backend/uploads/avatars/preset-*.jpg
+!backend/uploads/avatars/buyer-*.jpg
 !backend/uploads/products/seed-*.jpg
+!backend/uploads/evidence/
+!backend/uploads/evidence/**
+!backend/uploads/messages/
+!backend/uploads/messages/**
 
 # ===========================================
 # 本地数据库导出（模板与迁移脚本保留）
@@ -172,6 +175,7 @@ backend/database/*.sql
 !backend/database/migrations/*.sql
 !backend/database/schema.template.sql
 !backend/database/seed.demo.sql
+!backend/database/seed.full-demo.sql
 
 # 部署脚本运行时文件
 backend/deploy.pid

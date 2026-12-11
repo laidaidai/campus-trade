@@ -115,6 +115,8 @@ if [ "$INIT_DB" -eq 1 ]; then
   log "导入演示数据..."
   MYSQL_PWD="$DB_PASSWORD" mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" \
     < "$ROOT_DIR/backend/database/seed.demo.sql"
+  MYSQL_PWD="$DB_PASSWORD" mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" \
+    < "$ROOT_DIR/backend/database/seed.full-demo.sql"
 fi
 
 # ---------- 安装依赖 ----------
