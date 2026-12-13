@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 替换项 1/4：项目名称、简介、仓库地址。全站 GitHub 链接见下方带「替换项」注释处。 -->
+  <title>Campus Trade · 校园二手交易</title>
+  <meta name="description" content="面向高校场景的二手交易系统：商品发布、搜索、订单、站内沟通、评价、纠纷留证与后台治理。平台只做信息中介与证据留存。" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <noscript><style>.intro,.reveal{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body class="is-loading">
+  <a class="skip" href="#main">跳到主要内容</a>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <div class="nav__inner">
+      <a class="logo" href="#top" aria-label="Campus Trade 首页">
+        <span class="logo__mark" aria-hidden="true">C</span>
+        <span class="logo__text">Campus Trade</span>
+      </a>
+
+      <nav class="nav__links" id="nav-links" aria-label="主导航">
+        <a href="#features">核心功能</a>
+        <a href="#why">为什么可信</a>
+        <a href="#showcase">界面展示</a>
+        <a href="#quickstart">快速开始</a>
+      </nav>
+
+      <div class="nav__actions">
+        <!-- GitHub 显眼位置 1/2 · 替换项：href 改为你的仓库地址 -->
+        <a class="btn btn--primary btn--sm nav__gh" href="https://github.com/laidaidai/campus-trade" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看 Campus Trade 仓库">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.2 1.78 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button class="nav__toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="nav-links">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 首屏：项目定位与亮点 -->
+    <section class="hero" id="top">
+      <div class="wrap hero__inner">
+        <div class="hero__copy">
+          <p class="eyebrow intro" style="--d:0">开源 · 校园二手交易平台</p>
+          <h1 class="hero__title intro" style="--d:90">把闲置，<br />交给下一位同学</h1>
+          <p class="hero__sub intro" style="--d:200">面向高校场景的二手交易系统。发布、沟通、下单、留证，把每一次交接都放进清晰的规则里。</p>
+          <div class="hero__cta intro" style="--d:290">
+            <a class="btn btn--primary" href="#quickstart">快速开始
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <!-- GitHub 显眼位置 2/2 · 替换项：href -->
+            <a class="btn btn--outline" href="https://github.com/laidaidai/campus-trade" target="_blank" rel="noopener noreferrer">查看源码</a>
+          </div>
+          <ul class="stack intro" style="--d:370" aria-label="主要技术栈">
+            <li>Vue 3</li><li>Vite 7</li><li>Express</li><li>TypeScript</li><li>MySQL 8</li><li>Socket.IO</li>
+          </ul>
+        </div>
+
+        <div class="hero__visual intro" style="--d:180">
+          <div class="hero__shot">
+            <img src="assets/screenshots/01-home-listing.jpg" alt="Campus Trade 首页：品牌主张、搜索入口与商品橱窗" width="1190" height="737" fetchpriority="high" />
+          </div>
+          <span class="hero__chip"><i aria-hidden="true"></i>同校面交 · 先验货后付款</span>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <ul class="stats" aria-label="项目特点">
+          <li class="reveal"><span class="stats__num">线下面交</span><span class="stats__label">当面验货再成交</span></li>
+          <li class="reveal"><span class="stats__num">留痕可查</span><span class="stats__label">订单与凭证留存</span></li>
+          <li class="reveal"><span class="stats__num">信息中介</span><span class="stats__label">不托管资金</span></li>
+          <li class="reveal"><span class="stats__num">开源可控</span><span class="stats__label">本地部署可定制</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 核心功能 -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <header class="head reveal">
+          <p class="eyebrow">核心功能</p>
+          <h2>一个平台，覆盖交易全流程</h2>
+          <p class="head__sub">从发布、沟通到订单与治理，关键环节连成一条线。</p>
+        </header>
+
+        <div class="cards">
+          <article class="card reveal">
+            <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.5" cy="17" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <h3>商品与浏览</h3>
+            <p>发布、编辑、下架；分类、关键词搜索与筛选排序；商品详情、卖家主页、收藏与浏览历史。图片上传自动压缩并去重。</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+            <h3>用户与账户</h3>
+            <p>注册登录、验证码、找回密码、资料头像、手机号绑定与地址管理。</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 10h16M9 6v12" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <h3>交易与售后</h3>
+            <p>下单与状态流转、评价评分、退款退货联动；一单一纠纷、举证留痕与裁决申诉。</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+            <h3>消息与通知</h3>
+            <p>基于 Socket.IO 的实时会话，文字与图片消息、未读状态与系统通知。</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="17" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9h17M8 9v11" stroke="currentColor" stroke-width="1.8"/><path d="M12 13h5M12 16h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+            <h3>管理后台</h3>
+            <p>仪表盘与运营数据，用户、商品、订单、评价、纠纷、通知管理；角色权限，关键写操作仅限超级管理员。</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m18 15 .7 1.8L20.5 17.5l-1.8.7L18 20l-.7-1.8-1.8-.7 1.8-.7L18 15Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+            <h3>AI 助手</h3>
+            <p>兼容 OpenAI 接口，支持工具调用与多轮对话；后台可配置模型、超时与上下文。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 使用场景 / 优势 -->
+    <section class="section section--tint" id="why">
+      <div class="wrap">
+        <header class="head reveal">
+          <p class="eyebrow">为什么可信</p>
+          <h2>不碰资金，只留证据</h2>
+          <p class="head__sub">把复杂的安全问题，交给清晰的规则。</p>
+        </header>
+
+        <div class="rows">
+          <article class="row reveal">
+            <span class="row__tag">学生</span>
+            <div><h3>发布即得曝光</h3><p>几步发布闲置，AI 辅助撰写描述；同校同学在线沟通，线下当面验货。</p></div>
+          </article>
+          <article class="row reveal">
+            <span class="row__tag">交易</span>
+            <div><h3>证据留在平台</h3><p>凭证每单最多 6 张、只增不删，保留上传人与时间；一单一线程，裁决后申诉期届满自动结案。</p></div>
+          </article>
+          <article class="row reveal">
+            <span class="row__tag">治理</span>
+            <div><h3>规则公开透明</h3><p>信用等级变更写入事件记录；对外只公示纠纷状态与裁决摘要，不公开线程原文与对方身份。</p></div>
+          </article>
+          <article class="row reveal">
+            <span class="row__tag">部署</span>
+            <div><h3>单端口即可运行</h3><p>生产环境由 Express 托管前端构建产物，一个端口同时提供页面、API、上传与 WebSocket。</p></div>
+          </article>
+        </div>
+
+        <p class="notice reveal"><strong>明确的定位</strong>平台只做信息中介与证据留存，不引入资金托管、担保支付，也不承诺追回款项；下单需确认线下交易风险。</p>
+      </div>
+    </section>
+
+    <!-- 展示区 -->
+    <section class="section" id="showcase">
+      <div class="wrap">
+        <header class="head reveal">
+          <p class="eyebrow">界面展示</p>
+          <h2>看看它长什么样</h2>
+          <p class="head__sub">来自本地演示环境的真实截图。</p>
+        </header>
+
+        <div class="gallery reveal">
+          <div class="gallery__bar">
+            <div class="tabs" role="tablist" aria-label="截图分类">
+              <button class="tab is-active" role="tab" aria-selected="true" data-group="frontend">交易体验</button>
+              <button class="tab" role="tab" aria-selected="false" data-group="social">发布与沟通</button>
+              <button class="tab" role="tab" aria-selected="false" data-group="admin">运营后台</button>
+            </div>
+            <p class="gallery__caption" id="gallery-caption">首页：品牌主张、搜索入口与商品橱窗</p>
+          </div>
+          <div class="gallery__stage">
+            <img id="gallery-main" src="assets/screenshots/01-home-listing.jpg" alt="界面预览大图" width="1190" height="737" />
+          </div>
+          <div class="gallery__thumbs" id="gallery-thumbs" aria-label="截图缩略图"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 快速开始 / 文档入口 -->
+    <section class="section section--tint" id="quickstart">
+      <div class="wrap quick">
+        <div class="quick__copy reveal">
+          <p class="eyebrow">快速开始</p>
+          <h2>三步跑起来</h2>
+          <p class="head__sub">需要 Node.js 20.19+、npm 10+ 与 MySQL 8+。</p>
+          <ol class="steps">
+            <li><span>1</span><p>克隆仓库，安装前后端依赖。</p></li>
+            <li><span>2</span><p>复制 <code>backend/.env.example</code> 并填写配置。</p></li>
+            <li><span>3</span><p>初始化数据库，执行 <code>npm run dev</code>。</p></li>
+          </ol>
+          <!-- 替换项：文档链接改为你的文档地址 -->
+          <a class="btn btn--primary" href="https://github.com/laidaidai/campus-trade#readme" target="_blank" rel="noopener noreferrer">阅读完整文档
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+
+        <div class="code reveal" aria-label="快速开始命令">
+<pre><code><span class="code__c"># 克隆与安装</span>
+git clone https://github.com/laidaidai/campus-trade.git
+cd campus-trade
+npm install &amp;&amp; npm --prefix backend install &amp;&amp; npm --prefix frontend install
+
+<span class="code__c"># 配置环境变量</span>
+cp backend/.env.example backend/.env
+
+<span class="code__c"># 启动开发服务</span>
+npm run dev</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 邀请 -->
+    <section class="section" id="join">
+      <div class="wrap">
+        <div class="invite reveal">
+          <p class="eyebrow">开源 · MIT License</p>
+          <h2>把它带回你的校园</h2>
+          <p class="invite__sub">欢迎 fork、提 issue 与贡献代码。</p>
+          <!-- GitHub 显眼位置 3/3 · 替换项：href -->
+          <a class="btn btn--primary btn--lg" href="https://github.com/laidaidai/campus-trade" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.78 1.2 1.78 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+            前往 GitHub
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <a class="logo" href="#top">
+        <span class="logo__mark" aria-hidden="true">C</span>
+        <span class="logo__text">Campus Trade</span>
+      </a>
+      <p class="footer__note">信息中介 · 证据留存 · 为校园而做</p>
+      <div class="footer__links">
+        <!-- 替换项 3/4：GitHub 与文档链接 -->
+        <a href="https://github.com/laidaidai/campus-trade" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/laidaidai/campus-trade#readme" target="_blank" rel="noopener noreferrer">文档</a>
+        <a href="#top">回到顶部</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
