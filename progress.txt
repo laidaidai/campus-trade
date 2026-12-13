@@ -171,3 +171,39 @@
 - 验证：重新 build 后新 AdminLayout chunk 是 replace({name:"Auth"})，全局 push("/login") 无残留。
 - 全项目同类排查（2026-12-10）：前端 0 个源码比 dist 新、后端 0 个 .ts 比 .js 新，产物均已同步；所有 router.push/replace、router-link、redirect、后端 actionUrl 路径都命中路由表；dist 无 push("/login") 残留。deploy.sh 每次都构建前后端，流程本身没问题，事故只因改源码后没重新 build 就用了旧 dist。
 - 遗留观察（非同类、未改）：Messages.vue handleSystemAction 直接 router.push(item.action_url)，action_url 由后台通知配置，管理员填了不存在的路径会跳 404；属于配置数据校验范畴，需要时再加白名单。
+
+## 2026-12-12 校园交易宣传片（video-shotcraft，Remotion）
+- 产出：.artifacts/promo/ 工程，成片 out/promo.mp4（带 BGM）与 out/promo-nobgm.mp4（无 BGM），均 1920×1080 / 30fps / 42s；素材 public/textures/live/（2x 整页截图 + 元素切片 + live-layout.json 坐标表）；分镜与修复记录在 DESIGN-SPEC.md，动效工作台清单 src/workbench.ts（从 Main.tsx 同源 import，字幕文案统一放 lib.CAPTION_TEXT，避免场景与清单两处漂移）。
+- 坑①：`npm run dev` 的"后端已在运行"判断有竞态，第二次启动会跳过启动实际已死的后端，表现为前端起来但接口全空、采集到 Vite 错误覆盖层。采集素材要单独起后端（npm run dev:backend）与前端（frontend 目录直接跑 vite，前端脚本依赖的 cross-env 没装），日志重定向到文件不要接管道，管道会 SIGPIPE 杀掉 dev server。
+- 坑②：切片素材必须做内容密度校验再入镜。用 PIL 算 std/mean：std=0 是纯白（home-hero-card1/2），std=37 但内容仅一枚红标签的 home-hero-card3 也等于空卡；detail-detail-panel 名字像面板其实是整页截图，缩到 240×150 就是一张白卡。合影这类小尺寸场景一律只放 std>40 且主体明确的切图。
+- 坑③：音效峰值对位要实测，别照抄别人的偏移量。做法是渲无 BGM 版，ffmpeg 抽单声道 wav，用 numpy 对音源前 60ms 做归一化探针、跟成片整轨做互相关，峰值位置差即为真实滞后。本管线实测成片峰值 = Sequence.from + 音源峰值滞后，无额外输出偏移；原先凭经验设的 1.28f 偏移把 impact 提前了近 2 帧。impulse 型 impact 还要换素材：Riser Hit 类峰值滞后 1.795s（54f），超出 45f 窗口会被截断且字标砸落没落点，换成 0.129s 的短促 thud（峰值 0.045s）后才精确对位 f16 / f1180。
+- 坑④：推近镜头的 transformOrigin 必须锚在要展示的主体上。搜索镜头原本锚在搜索按钮上，点完搜索推近后画面全白（结果卡被推出画外），改成锚结果卡中心后主体才落在画面中央。红光圈同理：画在页面坐标里的描边在推近后会出画，要放到屏幕空间。
+- 坑⑤：截图里的"真实页面"与手搓 UI 冲突时以真实页面为准。消息页实际只有系统通知公告、没有聊天记录，硬画手绘聊天气泡就是穿帮，改为真实页面逐条高亮。
+- 坑⑥：剪辑要卡在 BGM 的拍网格上，但源曲拍长常是小数（tech house 0.48484s = 123.75 BPM），直接对帧必然漂。做法：自相关测拍长 → atempo 迭代到 0.5s 拍（120 BPM，不改音高）→ 再把每镜时长改成 15f 整数倍（注意别破坏镜头总长，1260f 不变）→ 用 onset 拟合确认首拍相位天然对齐。本片 10 个剪辑点实测偏差全部 ≤0.15f。
+- 坑⑦：素材响度要在成片里复测，不能只看源文件峰值。whoosh 源峰值 -5.3dBFS 看着够，但成片里只比 BGM 底高 1–4dB，实际会被盖住；要用 ffmpeg 抽成片音轨按帧段测峰值，把各条 SFX 提增益到高出 BGM 6–12dB（本片 0.75–0.85），并确认整片不削波。
+- 坑⑧：双版本（带 BGM / 无 BGM）一致性用 PSNR/SSIM 验证比抽帧肉眼可靠。ffmpeg psnr 得 inf（MSE 0）、SSIM 0.999147；用 `-ss` 抽帧会出现定位误差造成的假差异，要按帧号 `select='eq(n,N)'` 抽。
+
+## 2026-12-13 静态官网（GitHub Pages）
+
+- 新增 `site/` 零构建静态官网：首屏定位 / 核心功能 / 场景优势 / 截图展示 / 快速开始 / 页脚，深色极客玻璃风（screenbench-tech-ui tokens：#0B0B0E + #E4C441 + Archivo/DM Mono）。
+- 展示区三组 tab 由 `assets/js/main.js` 顶部 `GALLERY` 数据驱动；17 张截图从 `docs/screenshots/` 复制到 `site/assets/screenshots/`。
+- 部署：`.github/workflows/deploy-pages.yml`（官方 actions，Source 选 GitHub Actions），`site/.nojekyll`，全站相对路径适配仓库级 Pages 子路径。
+- 验证：headless Edge 桌面/移动截图检查；320–1440 各宽度 `scrollWidth == innerWidth` 无横向溢出；tab 切换与主图更新正常。
+- 坑①：headless Edge `--window-size=390` 实际视口被钳到 492px，截图会裁切造成"假溢出"。判溢出用注入脚本读 `innerWidth`/`scrollWidth`，别信小窗截图。
+- 注意：工作区 `README.md` 仍是本地删除状态（HEAD 有），本次未动；官网文档入口指向仓库 README 锚点。
+- 官网改版：用户否掉黑金主题，改冷白 + 柔和蓝绿（#FFFFFF / #1E9E86）+ Inter/DM Mono；用户提供动效库 https://vincentwei1021.github.io/video-shotcraft/ 作参考（实为 Remotion 视频镜头库，非网页 CSS 库），借用其动效语言用原生 JS/CSS 实现：逐词 blur-slide、卖点词轮播、功能卡逐个拼装、数字滚动计数、截图区聚光扫过、marker 下划线。全部 reduced-motion 降级。
+- 坑②：headless Edge 截图动效页面必须用 --virtual-time-budget 等到动画稳定（本例 8000ms），否则截到中间帧（数字 5/13/2、卡片半透明）误判为 bug。
+
+## 2026-12-13 官网再改版（静奢留白）
+- 用户连续否掉黑金与冷白蓝绿两版，四项全否（模板感/配色/版式/动效）。按 AskUserQuestion 选定「02 静奢留白」推倒重来：暖米白 #F5F2EC + 墨黑 #1B1A18 + 一枚朱红 #A8422E，系统极细无衬线（Helvetica Neue / PingFang SC，weight 200-300），对称居中、超大留白、面块分割；无卡片、无阴影、无细线描边。
+- 信息架构改为品牌叙事：封面 → 理念（含三则价值）→ 功能目录（6 条目录式条目，非卡片）→ 界面选辑（4 张全宽图版，clip-path 揭开）→ 三步开始 → 深色邀请屏 → 页脚。删掉 tab 切换/词轮播/数字计数/聚光扫过/marker 下划线。
+- 动效改为慢速呼吸感：逐行遮罩上滑（1.5s）、朱红方块旋转呼吸、滚动区块淡入上浮（1.1s）、图版 clip-path + 图片回缩、顶部滚动进度条。reduced-motion 全部静态。
+- 验证：桌面/移动全页与首屏截图；动画注入检查（line transform=0、intro opacity=1、seal breathing）；320-1440 无横向溢出；reduced-motion 下 body 同时含 is-loading/is-ready（CSS 强制可见，无碍但 JS 已补 remove）。
+- 坑③：headless Edge 下 requestAnimationFrame 双重嵌套触发 is-ready 不稳定（ready=false、标题动画停在半途），改成 setTimeout 60ms 后稳定。
+- 坑④：headless Edge 用 --window-size=1440,4600 截 100svh 封面会把封面拉满整屏，看不到后续章节；看全页要注入 CSS 把 cover min-height 固定为 900px，或逐屏滚动截图。
+
+## 2026-12-13 官网再改版（沿用产品自身主题）
+- 用户要求“使用这个项目网页本身的主题样式”。读取 frontend/src/assets/theme.css，确认产品为 Airbnb 设计系统：纯白 #fff / 墨黑 #222 / Rausch Red #FF385C-#E00B41 / 大圆角 / 三层柔和阴影 / Circular Cereal 字体栈。
+- site/ 全量重做为同款 token（同名同值）与组件语言：白底导航+滚动阴影、胶囊主次按钮、圆角卡片与阴影、淡红面块（#FFF0F2/#FAFAFA）、深色终端/收尾面板。结构保留所需板块：首屏定位与亮点、核心功能、使用场景/优势、展示区（4 张全宽截图）、快速开始与文档入口、页脚；GitHub 图标按钮在导航与首屏。
+- 动效克制：首屏错峰淡入、滚动 reveal、截图轻微缩放；prefers-reduced-motion 全静态。无细线 border/分割线，分隔靠留白与面块/阴影。
+- 验证：桌面/移动截图检查；DOM 注入确认 is-ready、6 个 GitHub 链接、无横向溢出（320-1440 scrollWidth==innerWidth）；reduced-motion 下 body is-ready。
